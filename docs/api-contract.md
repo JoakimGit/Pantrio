@@ -24,6 +24,10 @@ On success, return `204 No Content` and set a server-side session cookie with `H
 
 Limit login attempts to 10 failures per IP per 15 minutes; return `429 Too Many Requests` with a retry delay when limited.
 
+### `GET /api/auth/session`
+
+Return `204 No Content` when the request carries a valid session, and `401 Unauthorized` otherwise.
+
 ### `POST /api/auth/logout`
 
 Invalidate the current session and return `204 No Content`, whether or not a valid session exists.
