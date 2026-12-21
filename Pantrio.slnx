@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Pantrio.Api/Pantrio.Api.csproj" />
+    <Project Path="src/Pantrio.AppHost/Pantrio.AppHost.csproj" />
+    <Project Path="src/Pantrio.ServiceDefaults/Pantrio.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pantrio.Api.Tests/Pantrio.Api.Tests.csproj" />
+  </Folder>
+</Solution>

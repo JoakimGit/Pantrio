@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "aspire",
+      "request": "launch",
+      "name": "Aspire: Launch Pantrio.AppHost",
+      "program": "${workspaceFolder}",
+      "launchProfile": "https",
+      "dashboardBrowser": "openExternalBrowser"
+    }
+  ]
+}

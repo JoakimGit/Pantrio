@@ -1,0 +1,6 @@
+{
+  "appHost": {
+    "path": "src/Pantrio.AppHost/Pantrio.AppHost.csproj"
+  },
+  "channel": "stable"
+}

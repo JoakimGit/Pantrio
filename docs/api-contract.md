@@ -22,7 +22,7 @@ Request:
 
 On success, return `204 No Content` and set a server-side session cookie with `HttpOnly`, `Secure`, and `SameSite=None`. Return `400` for a missing or blank password and `401` for an invalid password.
 
-Limit login attempts to 10 failures per IP per 15 minutes; return `429 Too Many Requests` with a retry delay when limited.
+Limit login attempts to 10 failures per IP per 15 minutes; return `429 Too Many Requests` with a `Retry-After` header and retry delay when limited.
 
 ### `GET /api/auth/session`
 
@@ -33,6 +33,8 @@ Return `204 No Content` when the request carries a valid session, and `401 Unaut
 Invalidate the current session and return `204 No Content`, whether or not a valid session exists.
 
 Store the password hash as an Azure Container Apps secret. Require HTTPS and allow credentialed CORS only from configured frontend origins. The SPA redirects authenticated API requests that receive `401` to its login page.
+
+In Development, the API also publishes an OpenAPI document at `/openapi/v1.json` and a Scalar API reference UI at `/scalar/v1`.
 
 ## Ingredients
 
