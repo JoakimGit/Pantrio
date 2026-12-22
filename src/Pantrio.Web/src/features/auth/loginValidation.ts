@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ApiError } from '@/api/client';
+export { errorMessage, firstErrorMessage } from '@/lib/formErrors';
 
 const passwordSchema = z.string().refine((value) => value.trim().length > 0, {
   message: 'Password is required.',
@@ -8,31 +9,6 @@ const passwordSchema = z.string().refine((value) => value.trim().length > 0, {
 export function validatePassword(value: string): string | undefined {
   const result = passwordSchema.safeParse(value);
   return result.success ? undefined : result.error.issues[0]?.message;
-}
-
-export function errorMessage(error: unknown): string | undefined {
-  if (typeof error === 'string') {
-    return error;
-  }
-  if (error && typeof error === 'object') {
-    if ('message' in error && typeof error.message === 'string') {
-      return error.message;
-    }
-    if ('form' in error) {
-      return errorMessage(error.form);
-    }
-  }
-  return undefined;
-}
-
-export function firstErrorMessage(errors: ReadonlyArray<unknown>): string | undefined {
-  for (const error of errors) {
-    const message = errorMessage(error);
-    if (message) {
-      return message;
-    }
-  }
-  return undefined;
 }
 
 export interface LoginErrors {

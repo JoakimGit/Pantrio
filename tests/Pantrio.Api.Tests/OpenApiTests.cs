@@ -39,6 +39,46 @@ public sealed class OpenApiTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
+    public async Task OpenApi_document_describes_typed_tag_responses()
+    {
+        await using var api = await TestApi.CreateAsync(sqlServer, environment: "Development");
+        using var client = api.CreateClient();
+
+        var response = await client.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var paths = document.RootElement.GetProperty("paths");
+
+        var list = paths.GetProperty("/api/tags").GetProperty("get");
+        Assert.True(list.GetProperty("responses").TryGetProperty("200", out var listOk));
+        Assert.True(listOk.GetProperty("content").TryGetProperty("application/json", out _));
+
+        var get = paths.GetProperty("/api/tags/{id}").GetProperty("get");
+        var getResponses = get.GetProperty("responses");
+        Assert.True(getResponses.TryGetProperty("200", out _));
+        Assert.True(getResponses.TryGetProperty("404", out _));
+
+        var create = paths.GetProperty("/api/tags").GetProperty("post");
+        var createResponses = create.GetProperty("responses");
+        Assert.True(createResponses.TryGetProperty("201", out _));
+        Assert.True(createResponses.TryGetProperty("400", out _));
+        Assert.True(createResponses.TryGetProperty("409", out _));
+
+        var rename = paths.GetProperty("/api/tags/{id}").GetProperty("patch");
+        var renameResponses = rename.GetProperty("responses");
+        Assert.True(renameResponses.TryGetProperty("200", out _));
+        Assert.True(renameResponses.TryGetProperty("400", out _));
+        Assert.True(renameResponses.TryGetProperty("404", out _));
+        Assert.True(renameResponses.TryGetProperty("409", out _));
+
+        var delete = paths.GetProperty("/api/tags/{id}").GetProperty("delete");
+        var deleteResponses = delete.GetProperty("responses");
+        Assert.True(deleteResponses.TryGetProperty("204", out _));
+        Assert.True(deleteResponses.TryGetProperty("404", out _));
+    }
+
+    [Fact]
     public async Task Scalar_api_reference_is_served_in_development()
     {
         await using var api = await TestApi.CreateAsync(sqlServer, environment: "Development");

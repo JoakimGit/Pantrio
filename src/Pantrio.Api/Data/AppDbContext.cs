@@ -1,11 +1,19 @@
 using Microsoft.EntityFrameworkCore;
 using Pantrio.Api.Features.Auth;
+using Pantrio.Api.Features.Recipes;
+using Pantrio.Api.Features.Tags;
 
 namespace Pantrio.Api.Data;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
+
+    public DbSet<Tag> Tags => Set<Tag>();
+
+    public DbSet<Recipe> Recipes => Set<Recipe>();
+
+    public DbSet<RecipeTag> RecipeTags => Set<RecipeTag>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -19,6 +27,38 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             session.Property(x => x.LastSeenAt).IsRequired();
             session.Property(x => x.ExpiresAt).IsRequired();
             session.HasIndex(x => x.ExpiresAt);
+        });
+
+        modelBuilder.Entity<Tag>(tag =>
+        {
+            tag.ToTable("Tags");
+            tag.HasKey(x => x.Id);
+            tag.Property(x => x.Name).IsRequired().HasMaxLength(100);
+            tag.Property(x => x.NormalizedName).IsRequired().HasMaxLength(100);
+            tag.HasIndex(x => x.NormalizedName).IsUnique();
+        });
+
+        modelBuilder.Entity<Recipe>(recipe =>
+        {
+            recipe.ToTable("Recipes");
+            recipe.HasKey(x => x.Id);
+            recipe.Property(x => x.Title).IsRequired();
+        });
+
+        modelBuilder.Entity<RecipeTag>(recipeTag =>
+        {
+            recipeTag.ToTable("RecipeTags");
+            recipeTag.HasKey(x => new { x.RecipeId, x.TagId });
+            recipeTag
+                .HasOne(x => x.Recipe)
+                .WithMany(recipe => recipe.RecipeTags)
+                .HasForeignKey(x => x.RecipeId)
+                .OnDelete(DeleteBehavior.Cascade);
+            recipeTag
+                .HasOne(x => x.Tag)
+                .WithMany(tag => tag.RecipeTags)
+                .HasForeignKey(x => x.TagId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

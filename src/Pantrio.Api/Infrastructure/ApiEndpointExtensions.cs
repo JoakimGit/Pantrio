@@ -1,4 +1,5 @@
 using Pantrio.Api.Features.Auth;
+using Pantrio.Api.Features.Tags;
 using Scalar.AspNetCore;
 
 namespace Pantrio.Api.Infrastructure;
@@ -9,6 +10,7 @@ public static class ApiEndpointExtensions
     {
         var api = app.MapGroup("/api");
         api.MapAuthEndpoints();
+        api.MapTagEndpoints();
 
         app.MapFallback("/api/{**slug}", () => TypedResults.Problem(
                 statusCode: StatusCodes.Status404NotFound,

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221201529_InitialCreate";
+    public override string LastMigrationId => "20261222222425_AddRecipeTagAssociations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -55,6 +55,89 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("AuthSessions");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Recipes.Recipe", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.HasKey("Id");
+
+                b.ToTable("Recipes");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Recipes.RecipeTag", b =>
+            {
+                b.Property<Guid>("RecipeId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("TagId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("RecipeId", "TagId");
+
+                b.HasIndex("TagId");
+
+                b.ToTable("RecipeTags");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Tags.Tag", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("Tags");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Recipes.RecipeTag", b =>
+            {
+                b.HasOne("Pantrio.Api.Features.Recipes.Recipe", "Recipe")
+                    .WithMany("RecipeTags")
+                    .HasForeignKey("RecipeId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Pantrio.Api.Features.Tags.Tag", "Tag")
+                    .WithMany("RecipeTags")
+                    .HasForeignKey("TagId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Recipe");
+
+                b.Navigation("Tag");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Recipes.Recipe", b =>
+            {
+                b.Navigation("RecipeTags");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Tags.Tag", b =>
+            {
+                b.Navigation("RecipeTags");
             });
 #pragma warning restore 612, 618
     }

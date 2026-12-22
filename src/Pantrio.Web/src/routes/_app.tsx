@@ -45,10 +45,21 @@ function AppShell() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center justify-between gap-4 border-b border-border bg-card/85 px-5 py-4 backdrop-blur-md sm:px-10">
-        <Link to="/" className="inline-flex items-center gap-2.5 font-heading text-xl font-bold text-foreground">
-          <BrandMark className="size-8 rounded-xl text-base shadow-none" />
-          <span>Pantrio</span>
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link to="/" className="inline-flex items-center gap-2.5 font-heading text-xl font-bold text-foreground">
+            <BrandMark className="size-8 rounded-xl text-base shadow-none" />
+            <span>Pantrio</span>
+          </Link>
+          <nav aria-label="Main" className="flex items-center gap-1">
+            <Link
+              to="/tags"
+              className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              activeProps={{ className: 'bg-secondary text-secondary-foreground' }}
+            >
+              Tags
+            </Link>
+          </nav>
+        </div>
         <Button
           type="button"
           variant="outline"

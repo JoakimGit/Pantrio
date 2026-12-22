@@ -5,7 +5,7 @@ Personal recipe and inventory app: a password-protected React SPA backed by a .N
 ## Repository layout
 
 - `src/Pantrio.AppHost` — Aspire AppHost that starts SQL Server, the API, and the Vite dev server with matching local configuration.
-- `src/Pantrio.Api` — ASP.NET Core Minimal API, organized in feature folders (`Features/Auth` today) with EF Core SQL Server migrations in `Data/Migrations`.
+- `src/Pantrio.Api` — ASP.NET Core Minimal API, organized in feature folders such as `Features/Auth` and `Features/Tags`, with EF Core SQL Server migrations in `Data/Migrations`.
 - `src/Pantrio.ServiceDefaults` — shared Aspire service defaults for the API: OpenTelemetry, service discovery, resilience, and health checks.
 - `src/Pantrio.Web` — React + TypeScript + Vite SPA using TanStack Router (file-based routes), TanStack Query, TanStack Form + Zod, Tailwind CSS v4, and shadcn/ui components.
 - `tests/Pantrio.Api.Tests` — HTTP integration tests that boot the real API through `WebApplicationFactory` against Testcontainers SQL Server.

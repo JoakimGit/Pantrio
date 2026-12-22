@@ -43,7 +43,7 @@ interface ProblemDetails {
 }
 
 export interface ApiRequestOptions {
-  method?: string;
+  method?: 'GET' | 'POST' | 'DELETE' | 'PATCH' | 'PUT';
   body?: unknown;
   signal?: AbortSignal;
   /** Returns a plain ApiError for 401 responses instead of throwing SessionExpiredError. */

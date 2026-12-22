@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Pantrio.Api.Data;
 using Pantrio.Api.Features.Auth;
 using Pantrio.Api.Infrastructure;
@@ -23,6 +24,11 @@ builder.AddAuth();
 builder.AddApiCors();
 builder.AddApiAuthorization();
 builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
+});
+builder.Services.AddValidation();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
