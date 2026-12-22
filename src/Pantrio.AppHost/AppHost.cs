@@ -26,7 +26,7 @@ api.WithUrl($"{api.GetEndpoint("https")}/scalar/v1", "Scalar API reference");
 
 // AddViteApp exposes one endpoint named "http"; WithHttpsDeveloperCertificate switches its scheme to https.
 var web = builder.AddViteApp("web", "../Pantrio.Web")
-    .WithNpm(install: false)
+    .WithPnpm(install: false)
     .WithHttpsDeveloperCertificate()
     .WaitFor(api)
     .WithEnvironment("VITE_API_BASE_URL", api.GetEndpoint("https").PrimaryBrowserOrigin);

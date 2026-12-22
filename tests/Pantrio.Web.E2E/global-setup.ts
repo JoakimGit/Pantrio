@@ -52,12 +52,12 @@ export default async function globalSetup(): Promise<void> {
 
     const spaEnv = { ...process.env, VITE_API_BASE_URL: apiUrl };
     if (process.platform === 'win32') {
-      spawnSyncOrThrow('cmd.exe', ['/d', '/s', '/c', 'npm run build'], {
+      spawnSyncOrThrow('cmd.exe', ['/d', '/s', '/c', 'pnpm run build'], {
         cwd: path.join(repoRoot, 'src', 'Pantrio.Web'),
         env: spaEnv,
       });
     } else {
-      spawnSyncOrThrow('npm', ['run', 'build'], {
+      spawnSyncOrThrow('pnpm', ['run', 'build'], {
         cwd: path.join(repoRoot, 'src', 'Pantrio.Web'),
         env: spaEnv,
       });

@@ -2,6 +2,7 @@
   "name": "pantrio-web-e2e",
   "private": true,
   "version": "0.0.0",
+  "packageManager": "pnpm@11.9.0",
   "type": "module",
   "scripts": {
     "test": "playwright test"
