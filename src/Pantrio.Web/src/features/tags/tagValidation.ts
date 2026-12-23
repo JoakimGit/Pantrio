@@ -15,19 +15,37 @@ export function validateTagName(value: string) {
   return result.success ? undefined : result.error.issues[0]?.message;
 }
 
-export function describeTagError(error: unknown, tags: ReadonlyArray<Tag>) {
+type TagError =
+  | { kind: 'field'; field: 'name'; message: string }
+  | { kind: 'form'; message: string };
+
+export function describeTagError({ error, tags }: { error: unknown; tags: ReadonlyArray<Tag> }) {
   if (error instanceof ApiError) {
     if (error.status === 409) {
-      const existing = error.existingId ? tags.find((tag) => tag.id === error.existingId) : undefined;
+      const existingId = error.existingId;
+      const existing = existingId ? tags.find((tag) => tag.id === existingId) : undefined;
       if (existing) {
-        return { form: `A tag named "${existing.name}" already exists.` };
+        return {
+          kind: 'form',
+          message: `A tag named "${existing.name}" already exists.`,
+        } satisfies TagError;
       }
-      return { form: error.detail ?? 'A tag with this name already exists.' };
+      return {
+        kind: 'form',
+        message: error.detail ?? 'A tag with this name already exists.',
+      } satisfies TagError;
     }
     if (error.status === 400) {
-      return { field: error.fieldErrors.name?.[0] ?? error.title };
+      return {
+        kind: 'field',
+        field: 'name',
+        message: error.fieldErrors.name?.[0] ?? error.title,
+      } satisfies TagError;
     }
-    return { form: `Could not save tag: ${error.title}` };
+    return { kind: 'form', message: `Could not save tag: ${error.title}` } satisfies TagError;
   }
-  return { form: 'Unable to reach the server. Check your connection and try again.' };
+  return {
+    kind: 'form',
+    message: 'Unable to reach the server. Check your connection and try again.',
+  } satisfies TagError;
 }

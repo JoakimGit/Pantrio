@@ -4,6 +4,7 @@ import https from 'node:https';
 import net from 'node:net';
 import path from 'node:path';
 import { generate } from 'selfsigned';
+import type { E2EState } from './e2e-state';
 import { e2eRoot, repoRoot, stateFile, tmpDir } from './paths';
 
 const API_PASSWORD = 'correct horse battery staple';
@@ -140,22 +141,16 @@ export default async function globalSetup() {
     started.pids.push(spaProcess.pid);
     await waitForHttps(`${spaUrl}/`, [200], spaProcess.pid, 20_000);
 
-    fs.writeFileSync(
-      stateFile,
-      JSON.stringify(
-        {
-          apiUrl,
-          spaUrl,
-          password: API_PASSWORD,
-          cookieName: 'pantrio_session',
-          apiPid: apiProcess.pid,
-          spaPid: spaProcess.pid,
-          containerName,
-        },
-        null,
-        2,
-      ),
-    );
+    const state = {
+      apiUrl,
+      spaUrl,
+      password: API_PASSWORD,
+      cookieName: 'pantrio_session',
+      apiPid: apiProcess.pid,
+      spaPid: spaProcess.pid,
+      containerName,
+    } satisfies E2EState;
+    fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
   } catch (error) {
     cleanup(started);
     throw error;

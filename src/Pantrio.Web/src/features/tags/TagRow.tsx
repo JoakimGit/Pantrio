@@ -19,7 +19,7 @@ export function TagRow({ tag, tags }: TagRowProps) {
   const [mode, setMode] = useState<TagRowMode>('view');
 
   const deleteMutation = useMutation({
-    mutationFn: () => deleteTag(tag.id),
+    mutationFn: () => deleteTag({ id: tag.id }),
   });
 
   return (
@@ -112,7 +112,7 @@ interface RenameTagFormProps {
 
 function RenameTagForm({ tag, tags, onDone, onCancel }: RenameTagFormProps) {
   const renameMutation = useMutation({
-    mutationFn: (name: string) => renameTag(tag.id, name),
+    mutationFn: (name: string) => renameTag({ id: tag.id, name }),
   });
 
   const form = useForm({
@@ -127,12 +127,12 @@ function RenameTagForm({ tag, tags, onDone, onCancel }: RenameTagFormProps) {
         await renameMutation.mutateAsync(value.name.trim());
         onDone();
       } catch (error) {
-        const { field, form: formError } = describeTagError(error, tags);
+        const onSubmitError = describeTagError({ error, tags });
         formApi.setErrorMap({
-          onSubmit: {
-            form: formError,
-            fields: field ? { name: field } : {},
-          },
+          onSubmit:
+            onSubmitError.kind === 'field'
+              ? { fields: { [onSubmitError.field]: onSubmitError.message } }
+              : { form: onSubmitError.message, fields: {} },
         });
       }
     },

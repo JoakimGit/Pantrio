@@ -25,15 +25,15 @@ export function TagCreateForm({ tags }: TagCreateFormProps) {
     },
     onSubmit: async ({ value, formApi }) => {
       try {
-        await createMutation.mutateAsync(value.name.trim());
+        await createMutation.mutateAsync({ name: value.name.trim() });
         formApi.reset();
       } catch (error) {
-        const { field, form: formError } = describeTagError(error, tags);
+        const onSubmitError = describeTagError({ error, tags });
         formApi.setErrorMap({
-          onSubmit: {
-            form: formError,
-            fields: field ? { name: field } : {},
-          },
+          onSubmit:
+            onSubmitError.kind === 'field'
+              ? { fields: { [onSubmitError.field]: onSubmitError.message } }
+              : { form: onSubmitError.message, fields: {} },
         });
       }
     },

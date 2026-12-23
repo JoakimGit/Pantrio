@@ -35,8 +35,13 @@ export function LoginPage() {
       try {
         await loginMutation.mutateAsync(value.password);
       } catch (error) {
-        const { form: formError, password } = describeLoginError(error);
-        formApi.setErrorMap({ onSubmit: { form: formError, fields: { password } } });
+        const onSubmitError = describeLoginError(error);
+        formApi.setErrorMap({
+          onSubmit:
+            onSubmitError.kind === 'field'
+              ? { fields: { [onSubmitError.field]: onSubmitError.message } }
+              : { form: onSubmitError.message, fields: {} },
+        });
       }
     },
   });

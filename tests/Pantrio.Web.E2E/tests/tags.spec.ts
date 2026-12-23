@@ -20,8 +20,16 @@ async function openTags(page: Page) {
 async function apiTagNames(page: Page) {
   return await page.evaluate(async (apiUrl) => {
     const response = await fetch(`${apiUrl}/api/tags`, { credentials: 'include' });
-    const tags = (await response.json()) as { name: string }[];
-    return tags.map((tag) => tag.name);
+    const payload: unknown = await response.json();
+    if (!Array.isArray(payload)) {
+      throw new Error('Expected the tags response to be an array.');
+    }
+    return payload.map((tag) => {
+      if (typeof tag !== 'object' || tag === null || !('name' in tag) || typeof tag.name !== 'string') {
+        throw new Error('Expected each tag to have a string name.');
+      }
+      return tag.name;
+    });
   }, state.apiUrl);
 }
 

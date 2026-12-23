@@ -1,8 +1,10 @@
+import { z } from 'zod';
+
 export interface ApiErrorInit {
   status: number;
   title: string;
   detail?: string;
-  fieldErrors?: Record<string, string[]>;
+  fieldErrors?: FieldErrors;
   existingId?: string;
   retryAfterSeconds?: number;
 }
@@ -11,7 +13,7 @@ export class ApiError extends Error {
   readonly status: number;
   readonly title: string;
   readonly detail: string | undefined;
-  readonly fieldErrors: Record<string, string[]>;
+  readonly fieldErrors: FieldErrors;
   readonly existingId: string | undefined;
   readonly retryAfterSeconds: number | undefined;
 
@@ -34,13 +36,15 @@ export class SessionExpiredError extends ApiError {
   }
 }
 
-interface ProblemDetails {
-  title?: string;
-  status?: number;
-  detail?: string;
-  errors?: Record<string, string[]>;
-  existingId?: string;
-}
+const problemDetailsSchema = z.object({
+  title: z.string().optional(),
+  detail: z.string().optional(),
+  errors: z.record(z.string(), z.array(z.string())).optional(),
+  existingId: z.uuid().optional(),
+});
+
+type ProblemDetails = z.infer<typeof problemDetailsSchema>;
+type FieldErrors = NonNullable<ProblemDetails['errors']>;
 
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'DELETE' | 'PATCH' | 'PUT';
@@ -52,7 +56,7 @@ export interface ApiRequestOptions {
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:7242').replace(/\/+$/, '');
 
-export async function apiRequest<T = void>(path: string, options: ApiRequestOptions = {}) {
+export async function apiRequest(path: string, options: ApiRequestOptions = {}) {
   const headers = new Headers();
   let body: BodyInit | undefined;
 
@@ -85,15 +89,16 @@ export async function apiRequest<T = void>(path: string, options: ApiRequestOpti
 
   if (response.ok) {
     if (response.status === 204) {
-      return undefined as T;
+      return undefined;
     }
 
     const contentType = response.headers.get('content-type') ?? '';
     if (contentType.includes('application/json')) {
-      return (await response.json()) as T;
+      const payload: unknown = await response.json();
+      return payload;
     }
 
-    return undefined as T;
+    return undefined;
   }
 
   const sessionExpired = response.status === 401 && !options.allowUnauthorized;
@@ -105,7 +110,8 @@ async function toApiError(response: Response, sessionExpired: boolean) {
   const contentType = response.headers.get('content-type') ?? '';
   if (contentType.includes('json')) {
     try {
-      problem = (await response.json()) as ProblemDetails;
+      const payload: unknown = await response.json();
+      problem = problemDetailsSchema.parse(payload);
     } catch {
       problem = {};
     }
