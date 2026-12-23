@@ -7,9 +7,6 @@ The recipe and inventory context for organizing ingredients and deciding what ca
 **Ingredient**:
 A named food item shared by recipes and inventory. Different forms, such as fresh and canned tomato, may be distinct Ingredients.
 
-**Ingredient alias**:
-A user-managed alternative name for an Ingredient.
-
 **Recipe**:
 A saved description of a dish, made up of its ingredient lines and ordered steps.
 

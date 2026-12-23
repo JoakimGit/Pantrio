@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Pantrio.Api.Features.Auth;
+using Pantrio.Api.Features.Ingredients;
 using Pantrio.Api.Features.Recipes;
 using Pantrio.Api.Features.Tags;
 
@@ -8,6 +9,8 @@ namespace Pantrio.Api.Data;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
+
+    public DbSet<Ingredient> Ingredients => Set<Ingredient>();
 
     public DbSet<Tag> Tags => Set<Tag>();
 
@@ -27,6 +30,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             session.Property(x => x.LastSeenAt).IsRequired();
             session.Property(x => x.ExpiresAt).IsRequired();
             session.HasIndex(x => x.ExpiresAt);
+        });
+
+        modelBuilder.Entity<Ingredient>(ingredient =>
+        {
+            ingredient.ToTable("Ingredients");
+            ingredient.HasKey(x => x.Id);
+            ingredient.Property(x => x.Name).IsRequired().HasMaxLength(100);
+            ingredient.Property(x => x.NormalizedName).IsRequired().HasMaxLength(100);
+            ingredient.HasIndex(x => x.NormalizedName).IsUnique();
         });
 
         modelBuilder.Entity<Tag>(tag =>

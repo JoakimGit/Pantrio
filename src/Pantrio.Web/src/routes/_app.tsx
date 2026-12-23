@@ -52,6 +52,13 @@ function AppShell() {
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1">
             <Link
+              to="/ingredients"
+              className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              activeProps={{ className: 'bg-secondary text-secondary-foreground' }}
+            >
+              Ingredients
+            </Link>
+            <Link
               to="/tags"
               className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               activeProps={{ className: 'bg-secondary text-secondary-foreground' }}

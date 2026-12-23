@@ -1,4 +1,5 @@
 using Pantrio.Api.Features.Auth;
+using Pantrio.Api.Features.Ingredients;
 using Pantrio.Api.Features.Tags;
 using Scalar.AspNetCore;
 
@@ -10,6 +11,7 @@ public static class ApiEndpointExtensions
     {
         var api = app.MapGroup("/api");
         api.MapAuthEndpoints();
+        api.MapIngredientEndpoints();
         api.MapTagEndpoints();
 
         app.MapFallback("/api/{**slug}", () => TypedResults.Problem(

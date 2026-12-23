@@ -79,6 +79,49 @@ public sealed class OpenApiTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
+    public async Task OpenApi_document_describes_typed_ingredient_responses()
+    {
+        await using var api = await TestApi.CreateAsync(sqlServer, environment: "Development");
+        using var client = api.CreateClient();
+
+        var response = await client.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var paths = document.RootElement.GetProperty("paths");
+
+        var list = paths.GetProperty("/api/ingredients").GetProperty("get");
+        Assert.True(list.GetProperty("responses").TryGetProperty("200", out var listOk));
+        Assert.True(listOk.GetProperty("content").TryGetProperty("application/json", out _));
+
+        var get = paths.GetProperty("/api/ingredients/{id}").GetProperty("get");
+        var getResponses = get.GetProperty("responses");
+        Assert.True(getResponses.TryGetProperty("200", out _));
+        Assert.True(getResponses.TryGetProperty("404", out _));
+
+        var create = paths.GetProperty("/api/ingredients").GetProperty("post");
+        var createResponses = create.GetProperty("responses");
+        Assert.True(createResponses.TryGetProperty("201", out _));
+        Assert.True(createResponses.TryGetProperty("400", out _));
+        Assert.True(createResponses.TryGetProperty("409", out _));
+
+        var update = paths.GetProperty("/api/ingredients/{id}").GetProperty("patch");
+        var updateResponses = update.GetProperty("responses");
+        Assert.True(updateResponses.TryGetProperty("200", out _));
+        Assert.True(updateResponses.TryGetProperty("400", out _));
+        Assert.True(updateResponses.TryGetProperty("404", out _));
+        Assert.True(updateResponses.TryGetProperty("409", out _));
+
+        foreach (var action in new[] { "archive", "restore" })
+        {
+            var result = paths.GetProperty($"/api/ingredients/{{id}}/{action}").GetProperty("post");
+            var responses = result.GetProperty("responses");
+            Assert.True(responses.TryGetProperty("200", out _));
+            Assert.True(responses.TryGetProperty("404", out _));
+        }
+    }
+
+    [Fact]
     public async Task Scalar_api_reference_is_served_in_development()
     {
         await using var api = await TestApi.CreateAsync(sqlServer, environment: "Development");

@@ -44,7 +44,6 @@ In Development, the API also publishes an OpenAPI document at `/openapi/v1.json`
 {
   "id": "uuid",
   "name": "Tomato",
-  "aliases": ["Fresh tomato"],
   "archived": false
 }
 ```
@@ -54,17 +53,17 @@ In Development, the API also publishes an OpenAPI document at `/openapi/v1.json`
 - `GET /api/ingredients` — list all Ingredients; archived items may be included for management.
 - `GET /api/ingredients/{id}` — retrieve one Ingredient.
 - `POST /api/ingredients` — create an Ingredient.
-- `PATCH /api/ingredients/{id}` — update its name or aliases.
+- `PATCH /api/ingredients/{id}` — rename an Ingredient.
 - `POST /api/ingredients/{id}/archive` — hide it from new Recipe and Inventory selection while retaining references.
 - `POST /api/ingredients/{id}/restore` — make an archived Ingredient available for new references.
 - `POST /api/ingredients/{id}/merge` — merge into the requested `targetId`, preserving separate Recipe ingredient lines and quantities, then remove the source Ingredient.
 
-Names and aliases are trimmed and compared using case-insensitive exact matching. A name or alias must identify at most one Ingredient. On a collision, return `409` with the existing Ingredient ID. Ingredient creation is explicit: forms create the Ingredient first and then submit its ID with a Recipe or Inventory mutation.
+Names are trimmed and compared using case-insensitive exact matching. A name must identify at most one Ingredient. On a collision, return `409` with the existing Ingredient ID. Ingredient creation is explicit: forms create the Ingredient first and then submit its ID with a Recipe or Inventory mutation.
 
 Create request:
 
 ```json
-{ "name": "Tomato", "aliases": ["Fresh tomato"] }
+{ "name": "Tomato" }
 ```
 
 ## Tags
@@ -248,7 +247,7 @@ Use ASP.NET Core Problem Details responses with `application/problem+json`. Incl
 - `400 Bad Request` — malformed input, validation failure, or domain rule failure.
 - `401 Unauthorized` — missing or invalid session.
 - `404 Not Found` — requested resource does not exist; identify the resource type and opaque ID when possible.
-- `409 Conflict` — normalized Ingredient or Tag name/alias collision; include the existing resource ID.
+- `409 Conflict` — normalized Ingredient or Tag name collision; include the existing resource ID.
 - `413 Payload Too Large` — media exceeds the upload limit.
 - `415 Unsupported Media Type` — uploaded file type is unsupported.
 - `429 Too Many Requests` — login rate limit reached.

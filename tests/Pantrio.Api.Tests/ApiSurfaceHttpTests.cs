@@ -31,7 +31,7 @@ public sealed class ApiSurfaceHttpTests(SqlServerFixture sqlServer)
         var login = await TestApi.LoginAsync(client);
         Assert.Equal(HttpStatusCode.NoContent, login.StatusCode);
 
-        var notFound = await client.GetAsync("/api/ingredients");
+        var notFound = await client.GetAsync("/api/not-a-resource");
         Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);
         Assert.Equal("application/problem+json", notFound.Content.Headers.ContentType?.MediaType);
         using (var problem = JsonDocument.Parse(await notFound.Content.ReadAsStringAsync()))
