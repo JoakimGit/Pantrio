@@ -4,11 +4,7 @@ const loginSearchSchema = z.object({
   redirect: z.string().optional(),
 });
 
-export interface LoginSearch {
-  redirect?: string;
-}
-
-export function validateLoginSearch(search: Record<string, unknown>): LoginSearch {
+export function validateLoginSearch(search: Record<string, unknown>) {
   const result = loginSearchSchema.safeParse(search);
   return result.success ? result.data : {};
 }

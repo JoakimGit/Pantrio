@@ -4,6 +4,8 @@ Personal recipe and inventory app: a password-protected React SPA backed by a .N
 
 This project uses pnpm, not npm, for JavaScript packages in `src/Pantrio.Web` and `tests/Pantrio.Web.E2E`. Run the full stack locally with `aspire start` (or F5 with the Aspire VS Code extension), and see `README.md` for setup, commands, and configuration.
 
+For TypeScript conventions, see docs/TYPESCRIPT.md
+
 ## Agent skills
 
 ### Issue tracker

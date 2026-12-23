@@ -52,7 +52,7 @@ export interface ApiRequestOptions {
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:7242').replace(/\/+$/, '');
 
-export async function apiRequest<T = void>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+export async function apiRequest<T = void>(path: string, options: ApiRequestOptions = {}) {
   const headers = new Headers();
   let body: BodyInit | undefined;
 
@@ -100,7 +100,7 @@ export async function apiRequest<T = void>(path: string, options: ApiRequestOpti
   throw await toApiError(response, sessionExpired);
 }
 
-async function toApiError(response: Response, sessionExpired: boolean): Promise<ApiError> {
+async function toApiError(response: Response, sessionExpired: boolean) {
   let problem: ProblemDetails = {};
   const contentType = response.headers.get('content-type') ?? '';
   if (contentType.includes('json')) {

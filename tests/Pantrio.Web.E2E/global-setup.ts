@@ -15,7 +15,7 @@ interface StartedResource {
   pids: number[];
 }
 
-export default async function globalSetup(): Promise<void> {
+export default async function globalSetup() {
   fs.mkdirSync(tmpDir, { recursive: true });
   const started: StartedResource = { pids: [] };
 
@@ -162,7 +162,7 @@ export default async function globalSetup(): Promise<void> {
   }
 }
 
-function cleanup(started: StartedResource): void {
+function cleanup(started: StartedResource) {
   for (const pid of started.pids) {
     try {
       process.kill(pid);
@@ -175,14 +175,14 @@ function cleanup(started: StartedResource): void {
   }
 }
 
-function spawnSyncOrThrow(command: string, args: string[], options: Parameters<typeof spawnSync>[2]): void {
+function spawnSyncOrThrow(command: string, args: string[], options: Parameters<typeof spawnSync>[2]) {
   const result = spawnSync(command, args, { stdio: 'inherit', ...options });
   if (result.status !== 0) {
     throw new Error(`${command} ${args.join(' ')} failed with exit code ${result.status}`);
   }
 }
 
-async function getFreePort(): Promise<number> {
+async function getFreePort() {
   return await new Promise<number>((resolve, reject) => {
     const server = net.createServer();
     server.once('error', reject);
@@ -199,7 +199,7 @@ async function getFreePort(): Promise<number> {
   });
 }
 
-async function waitForSqlServer(containerName: string, timeoutMs: number): Promise<void> {
+async function waitForSqlServer(containerName: string, timeoutMs: number) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const logs = spawnSync('docker', ['logs', containerName], { encoding: 'utf8' });
@@ -212,7 +212,7 @@ async function waitForSqlServer(containerName: string, timeoutMs: number): Promi
   throw new Error(`SQL Server container ${containerName} did not become ready in time.`);
 }
 
-async function waitForHttps(url: string, expectedStatuses: number[], pid: number, timeoutMs: number): Promise<void> {
+async function waitForHttps(url: string, expectedStatuses: number[], pid: number, timeoutMs: number) {
   const deadline = Date.now() + timeoutMs;
   let lastError = 'no response';
   while (Date.now() < deadline) {
@@ -248,6 +248,6 @@ async function waitForHttps(url: string, expectedStatuses: number[], pid: number
   throw new Error(`${url} was not ready within ${timeoutMs}ms (${lastError}).`);
 }
 
-function delay(ms: number): Promise<void> {
+function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }

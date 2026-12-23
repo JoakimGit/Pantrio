@@ -11,6 +11,6 @@ export interface E2EState {
   containerName: string;
 }
 
-export function readE2EState(): E2EState {
+export function readE2EState() {
   return JSON.parse(fs.readFileSync(stateFile, 'utf8')) as E2EState;
 }

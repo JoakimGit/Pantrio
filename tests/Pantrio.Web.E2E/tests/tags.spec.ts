@@ -3,21 +3,21 @@ import { readE2EState } from '../e2e-state';
 
 const state = readE2EState();
 
-async function signIn(page: Page): Promise<void> {
+async function signIn(page: Page) {
   await page.goto(`${state.spaUrl}/login`);
   await page.getByLabel('Password').fill(state.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(`${state.spaUrl}/`);
 }
 
-async function openTags(page: Page): Promise<void> {
+async function openTags(page: Page) {
   await signIn(page);
   await page.getByRole('link', { name: 'Tags' }).click();
   await expect(page).toHaveURL(`${state.spaUrl}/tags`);
   await expect(page.getByRole('heading', { name: 'Tags' })).toBeVisible();
 }
 
-async function apiTagNames(page: Page): Promise<string[]> {
+async function apiTagNames(page: Page) {
   return await page.evaluate(async (apiUrl) => {
     const response = await fetch(`${apiUrl}/api/tags`, { credentials: 'include' });
     const tags = (await response.json()) as { name: string }[];
@@ -25,7 +25,7 @@ async function apiTagNames(page: Page): Promise<string[]> {
   }, state.apiUrl);
 }
 
-async function deleteTagThroughUi(page: Page, name: string): Promise<void> {
+async function deleteTagThroughUi(page: Page, name: string) {
   const row = page.getByRole('list', { name: 'Tags' }).getByRole('listitem').filter({ hasText: name });
   await row.getByRole('button', { name: `Delete ${name}` }).click();
   await row.getByRole('button', { name: 'Confirm delete' }).click();

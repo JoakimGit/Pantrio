@@ -1,4 +1,4 @@
-export function resolveRedirectTarget(value: string | undefined): string {
+export function resolveRedirectTarget(value: string | undefined) {
   if (!value) {
     return '/';
   }

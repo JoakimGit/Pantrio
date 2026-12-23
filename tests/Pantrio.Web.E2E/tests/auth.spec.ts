@@ -3,12 +3,12 @@ import { readE2EState } from '../e2e-state';
 
 const state = readE2EState();
 
-async function signIn(page: Page, password = state.password): Promise<void> {
+async function signIn(page: Page, password = state.password) {
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
-async function browserSessionStatus(page: Page): Promise<{ status: number; type: string }> {
+async function browserSessionStatus(page: Page) {
   return await page.evaluate(async (apiUrl) => {
     const response = await fetch(`${apiUrl}/api/auth/session`, { credentials: 'include' });
     return { status: response.status, type: response.type };

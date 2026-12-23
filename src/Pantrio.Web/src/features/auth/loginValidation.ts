@@ -6,17 +6,12 @@ const passwordSchema = z.string().refine((value) => value.trim().length > 0, {
   message: 'Password is required.',
 });
 
-export function validatePassword(value: string): string | undefined {
+export function validatePassword(value: string) {
   const result = passwordSchema.safeParse(value);
   return result.success ? undefined : result.error.issues[0]?.message;
 }
 
-export interface LoginErrors {
-  form?: string;
-  password?: string;
-}
-
-export function describeLoginError(error: unknown): LoginErrors {
+export function describeLoginError(error: unknown) {
   if (error instanceof ApiError) {
     if (error.status === 400) {
       return { password: error.fieldErrors.password?.[0] ?? error.title };

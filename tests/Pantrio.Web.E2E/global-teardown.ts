@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { readE2EState } from './e2e-state';
 import { stateFile } from './paths';
 
-export default async function globalTeardown(): Promise<void> {
+export default async function globalTeardown() {
   if (!fs.existsSync(stateFile)) {
     return;
   }

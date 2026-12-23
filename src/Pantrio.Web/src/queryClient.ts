@@ -2,7 +2,7 @@ import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError, SessionExpiredError } from './api/client';
 import { sessionQueryKey } from './api/session';
 
-function shouldRetry(failureCount: number, error: unknown): boolean {
+function shouldRetry(failureCount: number, error: unknown) {
   if (failureCount >= 2) {
     return false;
   }
@@ -14,7 +14,7 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
   return true;
 }
 
-function handleSessionExpired(error: unknown): void {
+function handleSessionExpired(error: unknown) {
   if (!(error instanceof SessionExpiredError)) {
     return;
   }
