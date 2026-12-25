@@ -5,6 +5,7 @@ export interface ApiErrorInit {
   title: string;
   detail?: string;
   fieldErrors?: FieldErrors;
+  field?: string;
   existingId?: string;
   retryAfterSeconds?: number;
 }
@@ -14,6 +15,7 @@ export class ApiError extends Error {
   readonly title: string;
   readonly detail: string | undefined;
   readonly fieldErrors: FieldErrors;
+  readonly field: string | undefined;
   readonly existingId: string | undefined;
   readonly retryAfterSeconds: number | undefined;
 
@@ -24,6 +26,7 @@ export class ApiError extends Error {
     this.title = init.title;
     this.detail = init.detail;
     this.fieldErrors = init.fieldErrors ?? {};
+    this.field = init.field;
     this.existingId = init.existingId;
     this.retryAfterSeconds = init.retryAfterSeconds;
   }
@@ -40,6 +43,7 @@ const problemDetailsSchema = z.object({
   title: z.string().optional(),
   detail: z.string().optional(),
   errors: z.record(z.string(), z.array(z.string())).optional(),
+  field: z.string().optional(),
   existingId: z.uuid().optional(),
 });
 
@@ -56,7 +60,25 @@ export interface ApiRequestOptions {
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:7242').replace(/\/+$/, '');
 
+export function resolveApiUrl(path: string) {
+  return `${apiBaseUrl}${path}`;
+}
+
+export interface ApiResponse {
+  status: number;
+  data: unknown;
+}
+
 export async function apiRequest(path: string, options: ApiRequestOptions = {}) {
+  const response = await sendApiRequest(path, options);
+  return response.data;
+}
+
+export async function apiRequestWithStatus(path: string, options: ApiRequestOptions = {}): Promise<ApiResponse> {
+  return await sendApiRequest(path, options);
+}
+
+async function sendApiRequest(path: string, options: ApiRequestOptions = {}): Promise<ApiResponse> {
   const headers = new Headers();
   let body: BodyInit | undefined;
 
@@ -89,16 +111,16 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}) 
 
   if (response.ok) {
     if (response.status === 204) {
-      return undefined;
+      return { status: response.status, data: undefined };
     }
 
     const contentType = response.headers.get('content-type') ?? '';
     if (contentType.includes('application/json')) {
       const payload: unknown = await response.json();
-      return payload;
+      return { status: response.status, data: payload };
     }
 
-    return undefined;
+    return { status: response.status, data: undefined };
   }
 
   const sessionExpired = response.status === 401 && !options.allowUnauthorized;
@@ -126,6 +148,7 @@ async function toApiError(response: Response, sessionExpired: boolean) {
     title: problem.title ?? response.statusText ?? 'Request failed',
     detail: problem.detail,
     fieldErrors: problem.errors,
+    field: problem.field,
     existingId: problem.existingId,
     retryAfterSeconds,
   };

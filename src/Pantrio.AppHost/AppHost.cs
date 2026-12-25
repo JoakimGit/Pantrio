@@ -9,7 +9,8 @@ var ownerPassword = builder.AddParameter(
 
 var sql = builder.AddSqlServer("sql")
     .WithLifetime(ContainerLifetime.Persistent)
-    .WithDataVolume();
+    .WithDataVolume()
+    .WithDbGate();
 
 var db = sql.AddDatabase("pantrio");
 

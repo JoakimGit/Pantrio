@@ -45,19 +45,22 @@ test('owner can create, rename, and delete tags with confirmation through the re
 }) => {
   await openTags(page);
 
-  await page.getByLabel('New tag name').fill('Dinner');
-  await page.getByRole('button', { name: 'Add tag' }).click();
+  await page.getByRole('button', { name: 'New tag' }).click();
+  let dialog = page.getByRole('dialog', { name: 'Add a tag' });
+  await dialog.getByLabel('New tag name').fill('Dinner');
+  await dialog.getByRole('button', { name: 'Add tag' }).click();
+  await expect(dialog).toHaveCount(0);
 
   const tagList = page.getByRole('list', { name: 'Tags' });
   const dinnerRow = tagList.getByRole('listitem').filter({ hasText: 'Dinner' });
   await expect(dinnerRow).toBeVisible();
-  await expect(page.getByLabel('New tag name')).toHaveValue('');
   await expect.poll(async () => await apiTagNames(page)).toContain('Dinner');
 
   await dinnerRow.getByRole('button', { name: 'Rename Dinner' }).click();
-  const renameInput = dinnerRow.getByLabel('Rename Dinner');
-  await renameInput.fill('Supper');
-  await dinnerRow.getByRole('button', { name: 'Save' }).click();
+  dialog = page.getByRole('dialog', { name: 'Rename Dinner' });
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Supper');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toHaveCount(0);
 
   const supperRow = tagList.getByRole('listitem').filter({ hasText: 'Supper' });
   await expect(supperRow).toBeVisible();
@@ -80,37 +83,48 @@ test('tag create and rename collisions show inline feedback naming the existing 
 }) => {
   await openTags(page);
 
-  const createForm = page.getByRole('form', { name: 'Create tag' });
-  await createForm.getByLabel('New tag name').fill('   ');
-  await createForm.getByRole('button', { name: 'Add tag' }).click();
-  await expect(createForm.getByRole('alert')).toHaveText('Name is required.');
-
-  await createForm.getByLabel('New tag name').fill('Dinner');
-  await createForm.getByRole('button', { name: 'Add tag' }).click();
-
   const tagList = page.getByRole('list', { name: 'Tags' });
+
+  await page.getByRole('button', { name: 'New tag' }).click();
+  let dialog = page.getByRole('dialog', { name: 'Add a tag' });
+  await dialog.getByLabel('New tag name').fill('   ');
+  await dialog.getByRole('button', { name: 'Add tag' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Name is required.');
+
+  await dialog.getByLabel('New tag name').fill('Dinner');
+  await dialog.getByRole('button', { name: 'Add tag' }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(tagList.getByRole('listitem').filter({ hasText: 'Dinner' })).toBeVisible();
 
-  await createForm.getByLabel('New tag name').fill('  dinner  ');
-  await createForm.getByRole('button', { name: 'Add tag' }).click();
-  await expect(createForm.getByRole('alert')).toHaveText('A tag named "Dinner" already exists.');
-  await expect(tagList.getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('button', { name: 'New tag' }).click();
+  dialog = page.getByRole('dialog', { name: 'Add a tag' });
+  await dialog.getByLabel('New tag name').fill('  dinner  ');
+  await dialog.getByRole('button', { name: 'Add tag' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('A tag named "Dinner" already exists.');
   expect(await apiTagNames(page)).toEqual(['Dinner']);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(tagList.getByRole('listitem')).toHaveCount(1);
 
-  await createForm.getByLabel('New tag name').fill('Lunch');
-  await createForm.getByRole('button', { name: 'Add tag' }).click();
+  await page.getByRole('button', { name: 'New tag' }).click();
+  dialog = page.getByRole('dialog', { name: 'Add a tag' });
+  await dialog.getByLabel('New tag name').fill('Lunch');
+  await dialog.getByRole('button', { name: 'Add tag' }).click();
+  await expect(dialog).toHaveCount(0);
   const lunchRow = tagList.getByRole('listitem').filter({ hasText: 'Lunch' });
   await expect(lunchRow).toBeVisible();
-  await expect(createForm.getByRole('alert')).toHaveCount(0);
 
   await lunchRow.getByRole('button', { name: 'Rename Lunch' }).click();
-  await lunchRow.getByLabel('Rename Lunch').fill('dinner');
-  await lunchRow.getByRole('button', { name: 'Save' }).click();
-  await expect(lunchRow.getByRole('alert')).toHaveText('A tag named "Dinner" already exists.');
-  await expect(lunchRow.getByLabel('Rename Lunch')).toHaveValue('dinner');
+  dialog = page.getByRole('dialog', { name: 'Rename Lunch' });
+  const renameInput = dialog.getByRole('textbox', { name: 'Name' });
+  await renameInput.fill('dinner');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('A tag named "Dinner" already exists.');
+  await expect(renameInput).toHaveValue('dinner');
   expect((await apiTagNames(page)).sort()).toEqual(['Dinner', 'Lunch']);
 
-  await lunchRow.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
   await deleteTagThroughUi(page, 'Lunch');
   await deleteTagThroughUi(page, 'Dinner');
 });

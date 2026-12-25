@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223205951_AddIngredients";
+    public override string LastMigrationId => "20261225204414_AddRecipePhotos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -84,19 +84,177 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Ingredients");
             });
 
+        modelBuilder.Entity("Pantrio.Api.Features.Inventory.InventoryItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateOnly?>("ExpirationDate")
+                    .HasColumnType("date");
+
+                b.Property<string>("ExpirationKind")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<Guid>("IngredientId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("decimal(18,6)");
+
+                b.Property<string>("Unit")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IngredientId", "Unit", "ExpirationDate", "ExpirationKind")
+                    .IsUnique();
+
+                b.ToTable("InventoryItems");
+            });
+
         modelBuilder.Entity("Pantrio.Api.Features.Recipes.Recipe", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<int?>("CookTimeMinutes")
+                    .HasColumnType("int");
+
+                b.Property<Guid?>("CoverPhotoId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(4000)
+                    .HasColumnType("nvarchar(4000)");
+
+                b.Property<int?>("PrepTimeMinutes")
+                    .HasColumnType("int");
+
+                b.Property<int?>("Rating")
+                    .HasColumnType("int");
+
+                b.Property<int?>("Servings")
+                    .HasColumnType("int");
+
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
 
                 b.HasKey("Id");
 
+                b.HasIndex("CoverPhotoId");
+
                 b.ToTable("Recipes");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Recipes.RecipeIngredient", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("IngredientId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<int>("Position")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("decimal(18,6)");
+
+                b.Property<Guid>("RecipeId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Unit")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IngredientId");
+
+                b.HasIndex("RecipeId", "Position");
+
+                b.ToTable("RecipeIngredients");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Recipes.RecipePhoto", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<byte[]>("Data")
+                    .IsRequired()
+                    .HasColumnType("varbinary(max)");
+
+                b.Property<int>("Height")
+                    .HasColumnType("int");
+
+                b.Property<int>("SizeBytes")
+                    .HasColumnType("int");
+
+                b.Property<int>("Width")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.ToTable("RecipePhotos");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Recipes.RecipeStep", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Instruction")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<Guid?>("PhotoId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Position")
+                    .HasColumnType("int");
+
+                b.Property<Guid>("RecipeId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PhotoId");
+
+                b.HasIndex("RecipeId", "Position");
+
+                b.ToTable("RecipeSteps");
             });
 
         modelBuilder.Entity("Pantrio.Api.Features.Recipes.RecipeTag", b =>
@@ -138,6 +296,64 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Tags");
             });
 
+        modelBuilder.Entity("Pantrio.Api.Features.Inventory.InventoryItem", b =>
+            {
+                b.HasOne("Pantrio.Api.Features.Ingredients.Ingredient", "Ingredient")
+                    .WithMany()
+                    .HasForeignKey("IngredientId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Ingredient");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Recipes.Recipe", b =>
+            {
+                b.HasOne("Pantrio.Api.Features.Recipes.RecipePhoto", "CoverPhoto")
+                    .WithMany()
+                    .HasForeignKey("CoverPhotoId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("CoverPhoto");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Recipes.RecipeIngredient", b =>
+            {
+                b.HasOne("Pantrio.Api.Features.Ingredients.Ingredient", "Ingredient")
+                    .WithMany()
+                    .HasForeignKey("IngredientId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Pantrio.Api.Features.Recipes.Recipe", "Recipe")
+                    .WithMany("Ingredients")
+                    .HasForeignKey("RecipeId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Ingredient");
+
+                b.Navigation("Recipe");
+            });
+
+        modelBuilder.Entity("Pantrio.Api.Features.Recipes.RecipeStep", b =>
+            {
+                b.HasOne("Pantrio.Api.Features.Recipes.RecipePhoto", "Photo")
+                    .WithMany()
+                    .HasForeignKey("PhotoId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("Pantrio.Api.Features.Recipes.Recipe", "Recipe")
+                    .WithMany("Steps")
+                    .HasForeignKey("RecipeId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Photo");
+
+                b.Navigation("Recipe");
+            });
+
         modelBuilder.Entity("Pantrio.Api.Features.Recipes.RecipeTag", b =>
             {
                 b.HasOne("Pantrio.Api.Features.Recipes.Recipe", "Recipe")
@@ -159,7 +375,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Pantrio.Api.Features.Recipes.Recipe", b =>
             {
+                b.Navigation("Ingredients");
+
                 b.Navigation("RecipeTags");
+
+                b.Navigation("Steps");
             });
 
         modelBuilder.Entity("Pantrio.Api.Features.Tags.Tag", b =>

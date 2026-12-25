@@ -16,6 +16,10 @@ export const Route = createFileRoute('/_app')({
   component: AppShell,
 });
 
+function usesWideContent(pathname: string) {
+  return /^\/recipes\/(?:new|[^/]+\/edit)\/?$/.test(pathname);
+}
+
 function AppShell() {
   const router = useRouter();
   const location = useLocation();
@@ -52,6 +56,20 @@ function AppShell() {
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1">
             <Link
+              to="/recipes"
+              className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              activeProps={{ className: 'bg-secondary text-secondary-foreground' }}
+            >
+              Recipes
+            </Link>
+            <Link
+              to="/inventory"
+              className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              activeProps={{ className: 'bg-secondary text-secondary-foreground' }}
+            >
+              Inventory
+            </Link>
+            <Link
               to="/ingredients"
               className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               activeProps={{ className: 'bg-secondary text-secondary-foreground' }}
@@ -79,7 +97,11 @@ function AppShell() {
           {logoutMutation.isPending ? 'Signing out…' : 'Sign out'}
         </Button>
       </header>
-      <main className="mx-auto w-full max-w-[960px] px-5 py-8 sm:px-10 sm:py-14">
+      <main
+        className={`mx-auto w-full px-5 py-8 sm:px-10 sm:py-14 ${
+          usesWideContent(location.pathname) ? 'max-w-[1120px]' : 'max-w-[960px]'
+        }`}
+      >
         {logoutMutation.isError ? (
           <Alert variant="destructive" className="mb-4 rounded-xl border-destructive/25 bg-destructive/5">
             <AlertDescription className="text-destructive">

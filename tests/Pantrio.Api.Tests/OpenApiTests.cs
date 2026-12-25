@@ -122,6 +122,100 @@ public sealed class OpenApiTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
+    public async Task OpenApi_document_describes_typed_inventory_responses()
+    {
+        await using var api = await TestApi.CreateAsync(sqlServer, environment: "Development");
+        using var client = api.CreateClient();
+
+        var response = await client.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var paths = document.RootElement.GetProperty("paths");
+
+        var list = paths.GetProperty("/api/inventory").GetProperty("get");
+        Assert.True(list.GetProperty("responses").TryGetProperty("200", out var listOk));
+        Assert.True(listOk.GetProperty("content").TryGetProperty("application/json", out _));
+
+        var create = paths.GetProperty("/api/inventory").GetProperty("post");
+        var createResponses = create.GetProperty("responses");
+        Assert.True(createResponses.TryGetProperty("201", out _));
+        Assert.True(createResponses.TryGetProperty("200", out _));
+        Assert.True(createResponses.TryGetProperty("400", out _));
+
+        var get = paths.GetProperty("/api/inventory/{id}").GetProperty("get");
+        var getResponses = get.GetProperty("responses");
+        Assert.True(getResponses.TryGetProperty("200", out _));
+        Assert.True(getResponses.TryGetProperty("404", out _));
+
+        var update = paths.GetProperty("/api/inventory/{id}").GetProperty("put");
+        var updateResponses = update.GetProperty("responses");
+        Assert.True(updateResponses.TryGetProperty("200", out _));
+        Assert.True(updateResponses.TryGetProperty("400", out _));
+        Assert.True(updateResponses.TryGetProperty("404", out _));
+
+        var delete = paths.GetProperty("/api/inventory/{id}").GetProperty("delete");
+        var deleteResponses = delete.GetProperty("responses");
+        Assert.True(deleteResponses.TryGetProperty("204", out _));
+        Assert.True(deleteResponses.TryGetProperty("404", out _));
+    }
+
+    [Fact]
+    public async Task OpenApi_document_describes_typed_recipe_responses()
+    {
+        await using var api = await TestApi.CreateAsync(sqlServer, environment: "Development");
+        using var client = api.CreateClient();
+
+        var response = await client.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var paths = document.RootElement.GetProperty("paths");
+
+        var list = paths.GetProperty("/api/recipes").GetProperty("get");
+        Assert.True(list.GetProperty("responses").TryGetProperty("200", out var listOk));
+        Assert.True(listOk.GetProperty("content").TryGetProperty("application/json", out _));
+
+        var create = paths.GetProperty("/api/recipes").GetProperty("post");
+        var createResponses = create.GetProperty("responses");
+        Assert.True(createResponses.TryGetProperty("201", out _));
+        Assert.True(createResponses.TryGetProperty("400", out _));
+        Assert.True(createResponses.TryGetProperty("413", out _));
+        Assert.True(createResponses.TryGetProperty("415", out _));
+
+        var get = paths.GetProperty("/api/recipes/{id}").GetProperty("get");
+        var getResponses = get.GetProperty("responses");
+        Assert.True(getResponses.TryGetProperty("200", out _));
+        Assert.True(getResponses.TryGetProperty("404", out _));
+
+        var update = paths.GetProperty("/api/recipes/{id}").GetProperty("put");
+        var updateResponses = update.GetProperty("responses");
+        Assert.True(updateResponses.TryGetProperty("200", out _));
+        Assert.True(updateResponses.TryGetProperty("400", out _));
+        Assert.True(updateResponses.TryGetProperty("404", out _));
+        Assert.True(updateResponses.TryGetProperty("413", out _));
+        Assert.True(updateResponses.TryGetProperty("415", out _));
+
+        var delete = paths.GetProperty("/api/recipes/{id}").GetProperty("delete");
+        var deleteResponses = delete.GetProperty("responses");
+        Assert.True(deleteResponses.TryGetProperty("204", out _));
+        Assert.True(deleteResponses.TryGetProperty("404", out _));
+
+        foreach (var photoPath in new[]
+                 {
+                     "/api/recipes/{id}/cover",
+                     "/api/recipes/{id}/steps/{stepId}/photo",
+                 })
+        {
+            var photo = paths.GetProperty(photoPath).GetProperty("get");
+            var photoResponses = photo.GetProperty("responses");
+            Assert.True(photoResponses.TryGetProperty("200", out var photoOk));
+            Assert.True(photoOk.GetProperty("content").TryGetProperty("image/webp", out _));
+            Assert.True(photoResponses.TryGetProperty("404", out _));
+        }
+    }
+
+    [Fact]
     public async Task Scalar_api_reference_is_served_in_development()
     {
         await using var api = await TestApi.CreateAsync(sqlServer, environment: "Development");

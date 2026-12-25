@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Pantrio.Api.Features.Auth;
 using Pantrio.Api.Features.Ingredients;
+using Pantrio.Api.Features.Inventory;
 using Pantrio.Api.Features.Recipes;
 using Pantrio.Api.Features.Tags;
 
@@ -12,11 +13,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<Ingredient> Ingredients => Set<Ingredient>();
 
+    public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
+
     public DbSet<Tag> Tags => Set<Tag>();
 
     public DbSet<Recipe> Recipes => Set<Recipe>();
 
+    public DbSet<RecipePhoto> RecipePhotos => Set<RecipePhoto>();
+
     public DbSet<RecipeTag> RecipeTags => Set<RecipeTag>();
+
+    public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
+
+    public DbSet<RecipeStep> RecipeSteps => Set<RecipeStep>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -41,6 +50,23 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             ingredient.HasIndex(x => x.NormalizedName).IsUnique();
         });
 
+        modelBuilder.Entity<InventoryItem>(item =>
+        {
+            item.ToTable("InventoryItems");
+            item.HasKey(x => x.Id);
+            item.Property(x => x.Quantity).HasPrecision(18, 6);
+            item.Property(x => x.Unit).IsRequired().HasMaxLength(20);
+            item.Property(x => x.ExpirationKind).HasMaxLength(20);
+            item.HasIndex(x => new { x.IngredientId, x.Unit, x.ExpirationDate, x.ExpirationKind })
+                .IsUnique()
+                .HasFilter(null);
+            item
+                .HasOne(x => x.Ingredient)
+                .WithMany()
+                .HasForeignKey(x => x.IngredientId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<Tag>(tag =>
         {
             tag.ToTable("Tags");
@@ -54,7 +80,62 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             recipe.ToTable("Recipes");
             recipe.HasKey(x => x.Id);
-            recipe.Property(x => x.Title).IsRequired();
+            recipe.Property(x => x.Title).IsRequired().HasMaxLength(200);
+            recipe.Property(x => x.Notes).HasMaxLength(4000);
+            recipe.Property(x => x.CreatedAt).IsRequired();
+            recipe.Property(x => x.UpdatedAt).IsRequired();
+            recipe
+                .HasOne(x => x.CoverPhoto)
+                .WithMany()
+                .HasForeignKey(x => x.CoverPhotoId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RecipePhoto>(photo =>
+        {
+            photo.ToTable("RecipePhotos");
+            photo.HasKey(x => x.Id);
+            photo.Property(x => x.ContentType).IsRequired().HasMaxLength(100);
+            photo.Property(x => x.Data).IsRequired();
+            photo.Property(x => x.CreatedAt).IsRequired();
+        });
+
+        modelBuilder.Entity<RecipeIngredient>(ingredient =>
+        {
+            ingredient.ToTable("RecipeIngredients");
+            ingredient.HasKey(x => x.Id);
+            ingredient.Property(x => x.Quantity).HasPrecision(18, 6);
+            ingredient.Property(x => x.Unit).IsRequired().HasMaxLength(20);
+            ingredient.Property(x => x.Note).HasMaxLength(500);
+            ingredient.HasIndex(x => new { x.RecipeId, x.Position });
+            ingredient
+                .HasOne(x => x.Recipe)
+                .WithMany(recipe => recipe.Ingredients)
+                .HasForeignKey(x => x.RecipeId)
+                .OnDelete(DeleteBehavior.Cascade);
+            ingredient
+                .HasOne(x => x.Ingredient)
+                .WithMany()
+                .HasForeignKey(x => x.IngredientId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RecipeStep>(step =>
+        {
+            step.ToTable("RecipeSteps");
+            step.HasKey(x => x.Id);
+            step.Property(x => x.Instruction).IsRequired();
+            step.HasIndex(x => new { x.RecipeId, x.Position });
+            step
+                .HasOne(x => x.Recipe)
+                .WithMany(recipe => recipe.Steps)
+                .HasForeignKey(x => x.RecipeId)
+                .OnDelete(DeleteBehavior.Cascade);
+            step
+                .HasOne(x => x.Photo)
+                .WithMany()
+                .HasForeignKey(x => x.PhotoId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<RecipeTag>(recipeTag =>

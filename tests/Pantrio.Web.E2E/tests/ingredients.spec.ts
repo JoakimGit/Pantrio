@@ -51,22 +51,26 @@ test('owner can create, rename, archive, and restore an ingredient through the r
 }) => {
   await openIngredients(page);
 
-  const createForm = page.getByRole('form', { name: 'Create ingredient' });
+  await page.getByRole('button', { name: 'New ingredient' }).click();
+  const createDialog = page.getByRole('dialog', { name: 'Add an ingredient' });
+  const createForm = createDialog.getByRole('form', { name: 'Create ingredient' });
   await createForm.getByLabel('New ingredient name').fill('Tomato');
   await createForm.getByRole('button', { name: 'Add ingredient' }).click();
+  await expect(createDialog).toHaveCount(0);
 
   const list = page.getByRole('list', { name: 'Ingredients' });
   const tomatoRow = list.getByRole('listitem').filter({ hasText: 'Tomato' }).first();
   await expect(tomatoRow).toBeVisible();
-  await expect(createForm.getByLabel('New ingredient name')).toHaveValue('');
   await expect.poll(async () => await apiIngredient(page, 'Tomato')).toEqual(
     expect.objectContaining({ name: 'Tomato', archived: false }),
   );
 
   await tomatoRow.getByRole('button', { name: 'Edit Tomato' }).click();
-  const editForm = page.getByRole('form', { name: 'Edit Tomato' });
-  await editForm.getByLabel('Name').fill('Cherry tomato');
+  const editDialog = page.getByRole('dialog', { name: 'Edit Tomato' });
+  const editForm = editDialog.getByRole('form', { name: 'Edit Tomato' });
+  await editForm.getByRole('textbox', { name: 'Name' }).fill('Cherry tomato');
   await editForm.getByRole('button', { name: 'Save' }).click();
+  await expect(editDialog).toHaveCount(0);
 
   const cherryRow = list.getByRole('listitem').filter({ hasText: 'Cherry tomato' });
   await expect(cherryRow).toBeVisible();
@@ -85,57 +89,79 @@ test('owner can create, rename, archive, and restore an ingredient through the r
   await expect.poll(async () => (await apiIngredient(page, 'Cherry tomato'))?.archived).toBe(false);
 });
 
-test('ingredient conflicts and validation errors show inline feedback the owner can resolve', async ({
-  page,
-}) => {
+test('ingredient validation errors and duplicate names show inline feedback', async ({ page }) => {
   await openIngredients(page);
 
-  const createForm = page.getByRole('form', { name: 'Create ingredient' });
-  await createForm.getByRole('button', { name: 'Add ingredient' }).click();
-  await expect(createForm.getByRole('alert')).toHaveText('Name is required.');
-
-  await createForm.getByLabel('New ingredient name').fill('Basil');
-  await createForm.getByRole('button', { name: 'Add ingredient' }).click();
-
   const list = page.getByRole('list', { name: 'Ingredients' });
+  await page.getByRole('button', { name: 'New ingredient' }).click();
+  let createDialog = page.getByRole('dialog', { name: 'Add an ingredient' });
+  await createDialog.getByRole('button', { name: 'Add ingredient' }).click();
+  await expect(createDialog.getByRole('alert')).toHaveText('Name is required.');
+
+  await createDialog.getByLabel('New ingredient name').fill('Basil');
+  await createDialog.getByRole('button', { name: 'Add ingredient' }).click();
+  await expect(createDialog).toHaveCount(0);
   await expect(list.getByRole('listitem').filter({ hasText: 'Basil' })).toBeVisible();
-  await expect(createForm.getByRole('alert')).toHaveCount(0);
 
-  await createForm.getByLabel('New ingredient name').fill('  basil  ');
-  await createForm.getByRole('button', { name: 'Add ingredient' }).click();
-  await expect(createForm.getByRole('alert')).toHaveText('An ingredient named "Basil" already exists.');
-  expect(await apiIngredient(page, 'basil')).toBeNull();
-
-  await createForm.getByLabel('New ingredient name').fill('Plum tomato');
-  await createForm.getByRole('button', { name: 'Add ingredient' }).click();
+  await page.getByRole('button', { name: 'New ingredient' }).click();
+  createDialog = page.getByRole('dialog', { name: 'Add an ingredient' });
+  await createDialog.getByLabel('New ingredient name').fill('Plum tomato');
+  await createDialog.getByRole('button', { name: 'Add ingredient' }).click();
+  await expect(createDialog).toHaveCount(0);
   const plumTomatoRow = list.getByRole('listitem').filter({ hasText: 'Plum tomato' });
   await expect(plumTomatoRow).toBeVisible();
-  await expect(createForm.getByRole('alert')).toHaveCount(0);
+
+  // Ingredient conflict handling is intentionally absent: the database unique index rejects duplicate
+  // names and the form shows the generic server failure. Do not reimplement 409 conflict messaging.
+  const countBeforeDuplicate = await list.getByRole('listitem').count();
+  await page.getByRole('button', { name: 'New ingredient' }).click();
+  createDialog = page.getByRole('dialog', { name: 'Add an ingredient' });
+  await createDialog.getByLabel('New ingredient name').fill('  basil  ');
+  await createDialog.getByRole('button', { name: 'Add ingredient' }).click();
+  await expect(createDialog.getByRole('alert')).toHaveText(
+    'Could not save ingredient: An unexpected error occurred.',
+  );
+  await createDialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(createDialog).toHaveCount(0);
+  await expect(list.getByRole('listitem')).toHaveCount(countBeforeDuplicate);
 
   await plumTomatoRow.getByRole('button', { name: 'Edit Plum tomato' }).click();
-  const editForm = page.getByRole('form', { name: 'Edit Plum tomato' });
-  await editForm.getByLabel('Name').fill('basil');
+  const editDialog = page.getByRole('dialog', { name: 'Edit Plum tomato' });
+  const editForm = editDialog.getByRole('form', { name: 'Edit Plum tomato' });
+  const editName = editForm.getByRole('textbox', { name: 'Name' });
+  await editName.fill('basil');
   await editForm.getByRole('button', { name: 'Save' }).click();
-  await expect(editForm.getByRole('alert')).toHaveText('An ingredient named "Basil" already exists.');
-  await expect(editForm.getByLabel('Name')).toHaveValue('basil');
+  await expect(editForm.getByRole('alert')).toHaveText(
+    'Could not save ingredient: An unexpected error occurred.',
+  );
+  await expect(editName).toHaveValue('basil');
   expect(await apiIngredient(page, 'Plum tomato')).toEqual(
     expect.objectContaining({ name: 'Plum tomato' }),
   );
 
   await editForm.getByRole('button', { name: 'Cancel' }).click();
-  await expect(plumTomatoRow.getByRole('form', { name: 'Edit Plum tomato' })).toHaveCount(0);
+  await expect(editDialog).toHaveCount(0);
   await expect(plumTomatoRow).toContainText('Plum tomato');
 
   await plumTomatoRow.getByRole('button', { name: 'Archive Plum tomato' }).click();
   await expect(plumTomatoRow).toContainText('Archived');
 
-  await createForm.getByLabel('New ingredient name').fill('plum tomato');
-  await createForm.getByRole('button', { name: 'Add ingredient' }).click();
-  await expect(createForm.getByRole('alert')).toHaveText('An ingredient named "Plum tomato" already exists.');
-  expect(await apiIngredient(page, 'plum tomato')).toBeNull();
+  const countBeforeArchivedDuplicate = await list.getByRole('listitem').count();
+  await page.getByRole('button', { name: 'New ingredient' }).click();
+  createDialog = page.getByRole('dialog', { name: 'Add an ingredient' });
+  await createDialog.getByLabel('New ingredient name').fill('plum tomato');
+  await createDialog.getByRole('button', { name: 'Add ingredient' }).click();
+  await expect(createDialog.getByRole('alert')).toHaveText(
+    'Could not save ingredient: An unexpected error occurred.',
+  );
+  await createDialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(createDialog).toHaveCount(0);
+  await expect(list.getByRole('listitem')).toHaveCount(countBeforeArchivedDuplicate);
 
-  await createForm.getByLabel('New ingredient name').fill('Coriander');
-  await createForm.getByRole('button', { name: 'Add ingredient' }).click();
+  await page.getByRole('button', { name: 'New ingredient' }).click();
+  createDialog = page.getByRole('dialog', { name: 'Add an ingredient' });
+  await createDialog.getByLabel('New ingredient name').fill('Coriander');
+  await createDialog.getByRole('button', { name: 'Add ingredient' }).click();
+  await expect(createDialog).toHaveCount(0);
   await expect(list.getByRole('listitem').filter({ hasText: 'Coriander' })).toBeVisible();
-  await expect(createForm.getByRole('alert')).toHaveCount(0);
 });

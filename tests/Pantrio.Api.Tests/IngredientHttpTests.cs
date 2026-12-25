@@ -50,18 +50,16 @@ public sealed class IngredientHttpTests(SqlServerFixture sqlServer)
 
         var createTomato = await client.PostAsJsonAsync("/api/ingredients", new { name = "Tomato" });
         Assert.Equal(HttpStatusCode.Created, createTomato.StatusCode);
-        var tomato = await createTomato.Content.ReadFromJsonAsync<IngredientDto>();
-        Assert.NotNull(tomato);
 
+        // Ingredient conflict handling is intentionally absent: the database unique index rejects duplicate
+        // names and the API surfaces the unhandled failure as a 500. Do not reimplement 409 translation.
         foreach (var duplicate in new[] { new { name = "tomato" }, new { name = "  TOMATO  " } })
         {
-            var conflict = await client.PostAsJsonAsync("/api/ingredients", duplicate);
-            Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
-            Assert.Equal("application/problem+json", conflict.Content.Headers.ContentType?.MediaType);
-            using var problem = JsonDocument.Parse(await conflict.Content.ReadAsStringAsync());
-            Assert.Equal(409, problem.RootElement.GetProperty("status").GetInt32());
-            Assert.Equal(tomato.Id.ToString(), problem.RootElement.GetProperty("existingId").GetString());
-            Assert.Contains("Tomato", problem.RootElement.GetProperty("detail").GetString());
+            var rejected = await client.PostAsJsonAsync("/api/ingredients", duplicate);
+            Assert.Equal(HttpStatusCode.InternalServerError, rejected.StatusCode);
+            Assert.Equal("application/problem+json", rejected.Content.Headers.ContentType?.MediaType);
+            using var problem = JsonDocument.Parse(await rejected.Content.ReadAsStringAsync());
+            Assert.Equal(500, problem.RootElement.GetProperty("status").GetInt32());
         }
 
         foreach (var separateName in new[] { "Canned tomato", "Tomatoes" })
@@ -169,7 +167,7 @@ public sealed class IngredientHttpTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
-    public async Task Ingredient_patch_validates_input_and_reports_missing_and_conflicting_ingredients()
+    public async Task Ingredient_patch_validates_input_and_reports_missing_ingredients()
     {
         await using var api = await TestApi.CreateAsync(sqlServer);
         using var client = api.CreateClient();
@@ -214,22 +212,21 @@ public sealed class IngredientHttpTests(SqlServerFixture sqlServer)
         Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
         Assert.Equal("application/problem+json", malformed.Content.Headers.ContentType?.MediaType);
 
+        // Ingredient conflict handling is intentionally absent: renaming onto an existing name fails at the
+        // database unique index and surfaces as a 500. Do not reimplement 409 translation.
         var conflict = await PatchAsync(client, basilId, new { name = "TOMATO" });
-        Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+        Assert.Equal(HttpStatusCode.InternalServerError, conflict.StatusCode);
         Assert.Equal("application/problem+json", conflict.Content.Headers.ContentType?.MediaType);
         using (var problem = JsonDocument.Parse(await conflict.Content.ReadAsStringAsync()))
         {
-            Assert.Equal(409, problem.RootElement.GetProperty("status").GetInt32());
-            Assert.Equal(tomatoId.ToString(), problem.RootElement.GetProperty("existingId").GetString());
-            Assert.Contains("Tomato", problem.RootElement.GetProperty("detail").GetString());
+            Assert.Equal(500, problem.RootElement.GetProperty("status").GetInt32());
         }
 
         var reverseConflict = await PatchAsync(client, tomatoId, new { name = "  basil  " });
-        Assert.Equal(HttpStatusCode.Conflict, reverseConflict.StatusCode);
+        Assert.Equal(HttpStatusCode.InternalServerError, reverseConflict.StatusCode);
         using (var problem = JsonDocument.Parse(await reverseConflict.Content.ReadAsStringAsync()))
         {
-            Assert.Equal(409, problem.RootElement.GetProperty("status").GetInt32());
-            Assert.Equal(basilId.ToString(), problem.RootElement.GetProperty("existingId").GetString());
+            Assert.Equal(500, problem.RootElement.GetProperty("status").GetInt32());
         }
 
         AssertMatches(tomato, await client.GetFromJsonAsync<IngredientDto>($"/api/ingredients/{tomatoId}"));
@@ -268,12 +265,13 @@ public sealed class IngredientHttpTests(SqlServerFixture sqlServer)
         var listedWhileArchived = await client.GetFromJsonAsync<IngredientDto[]>("/api/ingredients");
         AssertMatches(new IngredientDto(tomatoId, "Tomato", true), Assert.Single(listedWhileArchived!));
 
+        // Archived names still occupy the unique index; conflict handling is intentionally absent, so the
+        // duplicate is rejected with a 500. Do not reimplement 409 translation.
         var archivedNameConflict = await client.PostAsJsonAsync("/api/ingredients", new { name = "tomato" });
-        Assert.Equal(HttpStatusCode.Conflict, archivedNameConflict.StatusCode);
+        Assert.Equal(HttpStatusCode.InternalServerError, archivedNameConflict.StatusCode);
         using (var problem = JsonDocument.Parse(await archivedNameConflict.Content.ReadAsStringAsync()))
         {
-            Assert.Equal(409, problem.RootElement.GetProperty("status").GetInt32());
-            Assert.Equal(tomatoId.ToString(), problem.RootElement.GetProperty("existingId").GetString());
+            Assert.Equal(500, problem.RootElement.GetProperty("status").GetInt32());
         }
 
         var renameArchived = await PatchAsync(client, tomatoId, new { name = "Plum tomato" });

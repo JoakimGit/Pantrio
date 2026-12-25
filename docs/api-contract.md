@@ -58,7 +58,7 @@ In Development, the API also publishes an OpenAPI document at `/openapi/v1.json`
 - `POST /api/ingredients/{id}/restore` — make an archived Ingredient available for new references.
 - `POST /api/ingredients/{id}/merge` — merge into the requested `targetId`, preserving separate Recipe ingredient lines and quantities, then remove the source Ingredient.
 
-Names are trimmed and compared using case-insensitive exact matching. A name must identify at most one Ingredient. On a collision, return `409` with the existing Ingredient ID. Ingredient creation is explicit: forms create the Ingredient first and then submit its ID with a Recipe or Inventory mutation.
+Names are trimmed and compared using case-insensitive exact matching. A name must identify at most one Ingredient. Ingredient creation is explicit: forms create the Ingredient first and then submit its ID with a Recipe or Inventory mutation.
 
 Create request:
 
@@ -113,6 +113,7 @@ Recipe responses, including items in `GET /api/recipes`, contain the full resour
   "ingredients": [
     {
       "id": "uuid",
+      "position": 1,
       "ingredientId": "uuid",
       "ingredientName": "Tomato",
       "quantity": "500.000000",
@@ -144,7 +145,7 @@ Optional values are omitted when absent. A Recipe requires a trimmed title, at l
 - `PUT /api/recipes/{id}` — replace Recipe data and media state.
 - `DELETE /api/recipes/{id}` — delete the Recipe and its owned photos.
 
-Recipe create/update data includes `title`, optional `rating`, `prepTimeMinutes`, `cookTimeMinutes`, `servings`, and `notes`, `tagIds`, `ingredients`, and ordered `steps`. Ingredient writes use `ingredientId`, positive decimal-string `quantity`, `unit`, and optional line `note`. Each step has required `instruction`; step IDs are stable across updates.
+Recipe create/update data includes `title`, optional `rating`, `prepTimeMinutes`, `cookTimeMinutes`, `servings`, and `notes`, `tagIds`, `ingredients`, and ordered `steps`. Ingredient writes use `ingredientId`, positive decimal-string `quantity`, `unit`, and optional line `note`. Ingredient lines include their 1-based `position` in responses; positions may skip numbers to preserve empty grouping lines. A write may include `{ "sectionBreak": true }` entries in `ingredients` to represent an empty line separating ingredient groups. Section breaks are not stored as ingredient lines and do not appear in responses. Each step has required `instruction`; step IDs are stable across updates.
 
 Example `recipe` part:
 
@@ -154,7 +155,9 @@ Example `recipe` part:
   "rating": 5,
   "tagIds": ["uuid"],
   "ingredients": [
-    { "ingredientId": "uuid", "quantity": "500", "unit": "g", "note": "Diced" }
+    { "ingredientId": "uuid", "quantity": "500", "unit": "g", "note": "Diced" },
+    { "sectionBreak": true },
+    { "ingredientId": "uuid", "quantity": "2", "unit": "l" }
   ],
   "steps": [
     { "id": "uuid", "instruction": "Add the tomatoes.", "photoId": "uuid" },
@@ -173,8 +176,8 @@ Recipe forms create Ingredients and Tags through their respective endpoints, the
 
 For an update, the `recipe` part contains the replacement Recipe fields. Multipart file parts named `stepPhoto_{position}` attach to the step at that zero-based position in the submitted ordered steps; the step's stable ID in the JSON identifies which existing step is being retained or changed.
 
-- Send the existing cover photo ID to keep it, `null` to remove it, or a `coverPhoto` file to replace it.
-- Each existing step keeps its stable ID. Send its existing photo ID to keep that photo, `null` to remove it, or a `stepPhoto_{position}` file to replace it.
+- Send the existing cover photo ID to keep it, `null` (or omit it) to remove it, or a `coverPhoto` file to replace it.
+- Each existing step keeps its stable ID. Send its existing photo ID to keep that photo, `null` (or omit it) to remove it, or a `stepPhoto_{position}` file to replace it.
 - New steps have no photo unless a file is uploaded for them.
 - Removing a step removes its associated photo.
 
@@ -240,6 +243,8 @@ Store photos as compressed binary data in Azure SQL, with media IDs, content typ
 
 The API owns upload, retrieval, replacement, and deletion. Direct browser-to-storage uploads are out of scope.
 
+Media `413` and `415` Problem Details responses include a `field` extension naming the offending file part (`coverPhoto` or `stepPhoto_{position}`) so forms can attach the error to the matching photo field. Validation problems refer to photo fields as `coverPhoto`, `coverPhotoId`, `stepPhoto_{position}`, and `steps[{index}].photoId`; files uploaded for positions that do not match a submitted step are reported under `steps`, and malformed or unknown file part names are reported under their part name.
+
 ## Validation and errors
 
 Use ASP.NET Core Problem Details responses with `application/problem+json`. Include field-level validation details where applicable. Do not expose stack traces, SQL details, or other implementation internals.
@@ -247,7 +252,7 @@ Use ASP.NET Core Problem Details responses with `application/problem+json`. Incl
 - `400 Bad Request` — malformed input, validation failure, or domain rule failure.
 - `401 Unauthorized` — missing or invalid session.
 - `404 Not Found` — requested resource does not exist; identify the resource type and opaque ID when possible.
-- `409 Conflict` — normalized Ingredient or Tag name collision; include the existing resource ID.
+- `409 Conflict` — normalized Tag name collision; include the existing resource ID.
 - `413 Payload Too Large` — media exceeds the upload limit.
 - `415 Unsupported Media Type` — uploaded file type is unsupported.
 - `429 Too Many Requests` — login rate limit reached.

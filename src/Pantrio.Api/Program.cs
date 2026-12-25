@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Http.Features;
 using Pantrio.Api.Data;
 using Pantrio.Api.Features.Auth;
 using Pantrio.Api.Infrastructure;
@@ -17,6 +18,16 @@ if (args is ["hash-password", ..])
 }
 
 var builder = WebApplication.CreateBuilder(args);
+
+const long maxUploadRequestBodySize = 128L * 1024 * 1024;
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = maxUploadRequestBodySize;
+});
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = maxUploadRequestBodySize;
+});
 
 builder.AddServiceDefaults();
 builder.AddSqlServerDbContext<AppDbContext>("pantrio");
