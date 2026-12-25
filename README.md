@@ -34,6 +34,7 @@ Prerequisites: .NET 11 SDK, Docker, Node.js 24 with pnpm, an up-to-date Aspire C
 The AppHost wires everything you would otherwise configure by hand:
 
 - A SQL Server container and `pantrio` database, injected as `ConnectionStrings__pantrio`.
+- A DbGate database UI container linked to SQL Server through `CommunityToolkit.Aspire.Hosting.SqlServer.Extensions`, for browsing the local database from the dashboard.
 - The API in `Development`, using `Auth__Password` (hashed at startup; rejected outside Development) so no password hash needs to be generated locally.
 - Both services on HTTPS using the trusted ASP.NET Core development certificate: Aspire wraps the Vite config with the certificate so the SPA dev server serves HTTPS locally.
 - Credentialed CORS allowing only the SPA HTTPS origin, plus `VITE_API_BASE_URL` pointing at the API HTTPS endpoint.
