@@ -1,12 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
-import { createIngredient, type Ingredient } from '@/api/ingredients';
+import { createIngredient } from '@/api/ingredients';
 import { IngredientNameForm } from './IngredientNameForm';
 
 interface IngredientCreateFormProps {
-  ingredients: ReadonlyArray<Ingredient>;
+  onSuccess?: () => void;
+  onCancel?: () => void;
 }
 
-export function IngredientCreateForm({ ingredients }: IngredientCreateFormProps) {
+export function IngredientCreateForm({ onSuccess, onCancel }: IngredientCreateFormProps) {
   const createMutation = useMutation({
     mutationFn: createIngredient,
   });
@@ -19,10 +20,11 @@ export function IngredientCreateForm({ ingredients }: IngredientCreateFormProps)
       initialName=""
       submitLabel="Add ingredient"
       busySubmitLabel="Adding…"
-      ingredients={ingredients}
       onSubmit={async (name) => {
         await createMutation.mutateAsync({ name });
       }}
+      onSuccess={onSuccess}
+      onCancel={onCancel}
     />
   );
 }

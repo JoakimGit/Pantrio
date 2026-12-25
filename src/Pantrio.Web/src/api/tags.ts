@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 import { apiRequest } from './client';
 
-const tagSchema = z.object({
+export const tagSchema = z.object({
   id: z.uuid(),
   name: z.string(),
 });

@@ -12,12 +12,14 @@ const ingredientsSchema = z.array(ingredientSchema);
 
 export type Ingredient = z.infer<typeof ingredientSchema>;
 
+export const ingredientsQueryKey = ['ingredients'] as const;
+
 export async function getIngredients() {
   return ingredientsSchema.parse(await apiRequest('/api/ingredients'));
 }
 
 export const ingredientsQueryOptions = queryOptions({
-  queryKey: ['ingredients'],
+  queryKey: ingredientsQueryKey,
   queryFn: getIngredients,
 });
 

@@ -24,14 +24,12 @@ public static class IngredientEndpoints
 
         ingredients.MapPost("/", CreateAsync)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithSummary("Create an Ingredient")
             .WithDescription("Creates an Ingredient with a trimmed, case-insensitively unique name.");
 
         ingredients.MapPatch("/{id:guid}", RenameAsync)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithSummary("Rename an Ingredient")
             .WithDescription("Renames an Ingredient. The new name is trimmed and compared case-insensitively.");
 

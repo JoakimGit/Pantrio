@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { ApiError } from '@/api/client';
-import type { Ingredient } from '@/api/ingredients';
 
 export { errorMessage, firstErrorMessage } from '@/lib/formErrors';
 

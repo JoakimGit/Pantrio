@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import { useForm } from '@tanstack/react-form';
-import type { Ingredient } from '@/api/ingredients';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +13,6 @@ interface IngredientNameFormProps {
   initialName: string;
   submitLabel: string;
   busySubmitLabel: string;
-  ingredients: ReadonlyArray<Ingredient>;
   onSubmit: (name: string) => Promise<void>;
   onSuccess?: () => void;
   onCancel?: () => void;
@@ -27,7 +25,6 @@ export function IngredientNameForm({
   initialName,
   submitLabel,
   busySubmitLabel,
-  ingredients,
   onSubmit,
   onSuccess,
   onCancel,
