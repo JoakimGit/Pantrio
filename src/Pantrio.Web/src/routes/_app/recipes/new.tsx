@@ -6,8 +6,8 @@ import { RecipeCreatePage } from '@/features/recipes/RecipeCreatePage';
 export const Route = createFileRoute('/_app/recipes/new')({
   loader: async ({ context }) => {
     await Promise.all([
-      context.queryClient.ensureQueryData(ingredientsQueryOptions),
-      context.queryClient.ensureQueryData(tagsQueryOptions),
+      context.queryClient.query({ ...ingredientsQueryOptions, staleTime: 'static' }),
+      context.queryClient.query({ ...tagsQueryOptions, staleTime: 'static' }),
     ]);
   },
   component: RecipeCreatePage,

@@ -4,10 +4,13 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { PlusIcon } from 'lucide-react';
 import { recipesQueryOptions, type Recipe } from '@/api/recipes';
 import { tagsQueryOptions } from '@/api/tags';
+import { RatingStars } from '@/components/RatingStars';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { RecipeCover } from './RecipeCover';
+import { RecipeTags } from './RecipeTags';
 import type { RecipeSort } from './recipeSearch';
 
 const selectClassName =
@@ -71,7 +74,7 @@ export function RecipesPage() {
 
   function updateTitle(value: string) {
     setTitleInput(value);
-    void navigate({
+    navigate({
       search: (previous) => ({
         ...previous,
         title: value === '' ? undefined : value,
@@ -81,7 +84,7 @@ export function RecipesPage() {
   }
 
   function updateTag(value: string) {
-    void navigate({
+    navigate({
       search: (previous) => ({
         ...previous,
         tag: value === '' ? undefined : value,
@@ -91,7 +94,7 @@ export function RecipesPage() {
   }
 
   function updateSort(value: RecipeSort) {
-    void navigate({
+    navigate({
       search: (previous) => ({
         ...previous,
         sort: value === 'title' ? undefined : value,
@@ -188,28 +191,36 @@ export function RecipesPage() {
           ) : visibleRecipes.length === 0 ? (
             <p className="text-sm text-muted-foreground">No recipes match this filter.</p>
           ) : (
-            <ul aria-label="Recipes" className="divide-y divide-border">
+            <ul aria-label="Recipes" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {visibleRecipes.map((recipe) => (
-                <li key={recipe.id} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
-                  <Link
-                    to="/recipes/$recipeId"
-                    params={{ recipeId: recipe.id }}
-                    className="w-fit font-heading text-lg font-semibold text-foreground underline-offset-4 hover:underline"
-                  >
-                    {recipe.title}
-                  </Link>
-                  {recipe.tags.length > 0 ? (
-                    <div aria-label={`Tags for ${recipe.title}`} className="flex flex-wrap gap-1.5" role="group">
-                      {recipe.tags.map((tag) => (
-                        <span
-                          key={tag.id}
-                          className="rounded-full bg-secondary px-2.5 py-0.5 text-sm font-medium text-secondary-foreground"
+                <li key={recipe.id} className="h-full">
+                  <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-background/50">
+                    <Link
+                      to="/recipes/$recipeId"
+                      params={{ recipeId: recipe.id }}
+                      className="block shrink-0 overflow-hidden"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                    >
+                      <RecipeCover
+                        coverPhotoUrl={recipe.coverPhotoUrl}
+                        className="aspect-[4/3] w-full"
+                      />
+                    </Link>
+                    <div className="flex flex-1 flex-col gap-2 p-4">
+                      <h3 className="font-heading text-lg leading-snug font-semibold">
+                        <Link
+                          to="/recipes/$recipeId"
+                          params={{ recipeId: recipe.id }}
+                          className="underline-offset-4 hover:underline"
                         >
-                          {tag.name}
-                        </span>
-                      ))}
+                          {recipe.title}
+                        </Link>
+                      </h3>
+                      {recipe.rating !== undefined ? <RatingStars rating={recipe.rating} /> : null}
+                      <RecipeTags tags={recipe.tags} title={recipe.title} />
                     </div>
-                  ) : null}
+                  </article>
                 </li>
               ))}
             </ul>

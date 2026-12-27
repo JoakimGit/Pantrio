@@ -1,4 +1,5 @@
 using Pantrio.Api.Features.Auth;
+using Pantrio.Api.Features.Cookable;
 using Pantrio.Api.Features.Ingredients;
 using Pantrio.Api.Features.Inventory;
 using Pantrio.Api.Features.Recipes;
@@ -16,6 +17,7 @@ public static class ApiEndpointExtensions
         api.MapIngredientEndpoints();
         api.MapInventoryEndpoints();
         api.MapRecipeEndpoints();
+        api.MapCookableEndpoints();
         api.MapTagEndpoints();
 
         app.MapFallback("/api/{**slug}", () => TypedResults.Problem(

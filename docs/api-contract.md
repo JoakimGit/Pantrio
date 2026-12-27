@@ -6,8 +6,8 @@
 - All API routes use `/api`. All resource endpoints require the authenticated session cookie.
 - JSON uses camelCase. Resource IDs are UUID strings. Dates are `YYYY-MM-DD`; timestamps are ISO 8601 UTC strings.
 - Quantities are positive decimal strings with at most six decimal places. Supported units are `g`, `kg`, `ml`, `l`, `tsp`, `tbsp`, `piece`, `slice`, `can`, and `package`.
-- Normalize compatible units as decided in [issue 4](https://github.com/JoakimGit/Pantrio/issues/4). Count units are not converted to one another.
-- Collection endpoints return arrays of full resources. The API does not paginate, sort, or filter collections; the SPA handles these operations locally.
+- Normalize compatible units as decided in [issue 4](https://github.com/JoakimGit/Pantrio/issues/4). Count units are not converted to one another. Responses return quantities normalized to canonical Units (`g`, `ml`, and the count Units themselves), formatted to six decimal places.
+- Collection endpoints return arrays of full resources. The API does not paginate, sort, or filter collections; the SPA handles these operations locally for resource lists, while computed endpoints such as `GET /api/recipes/cookable` define their own filtering and ordering.
 - Mutations are online and server-authoritative. The MVP does not use offline writes, ETags, or `If-Match`.
 
 ## Authentication
@@ -229,7 +229,72 @@ When adding or updating an item, merge quantities only when Ingredient, exact ex
 
 ## What can I cook
 
-`GET /api/recipes/cookable` is the planned endpoint. Its matching behavior and final response are blocked on [issue 6](https://github.com/JoakimGit/Pantrio/issues/6), which decides whether matching uses presence or quantity and how expiration affects matching. Do not implement invented matching semantics. The endpoint should return matching Recipe data and missing Ingredient details once that policy is settled.
+### `GET /api/recipes/cookable`
+
+Returns every Recipe with at most 4 missing unique Ingredients, evaluated independently against the full current Inventory. Evaluation is read-only: it never consumes Inventory, considers meal sequences, or mutates data.
+
+#### Matching semantics
+
+- Matching uses canonical Ingredient identity: Recipe ingredient lines and Inventory items reference Ingredient IDs, so aliases and merged Ingredients resolve to the same Ingredient automatically. Substitutions and pantry staples are out of scope.
+- For each Recipe and Ingredient, aggregate Recipe ingredient quantities per Unit dimension across all ingredient lines, and aggregate Inventory item quantities per Unit dimension across all Inventory items for that Ingredient. Convert compatible Units using the fixed conversions (`kg`→`g`, `l`/`ml`/`tsp`/`tbsp`→`ml`). Each count Unit (`piece`, `slice`, `can`, `package`) is its own dimension and is never converted to another count Unit.
+- Expiration date and Expiration kind are ignored: past-dated Inventory items still count.
+- An Ingredient is missing when any dimension required by the Recipe has Inventory below the aggregated requirement. Each deficient dimension reports the shortfall as `requirement - availability`, expressed as a canonical decimal-string quantity and canonical Unit (`g`, `ml`, or the count Unit itself). When Inventory has no quantity in a required dimension, the shortfall is the full requirement.
+- The missing unique Ingredient count is the number of distinct Ingredients with at least one positive shortfall across dimensions. A Recipe with zero missing Ingredients has `canCookNow: true` and an empty `missingIngredients` array. Recipes with more than 4 missing unique Ingredients are omitted from the response.
+- Entries are ordered by missing unique Ingredient count ascending, then Recipe title ascending case-insensitively, then Recipe ID ascending.
+- Missing Ingredients are ordered case-insensitively by `ingredientName`, then `ingredientId` ascending. Shortfalls are ordered deterministically by canonical Unit ascending.
+
+#### Response
+
+```json
+[
+  {
+    "recipe": {
+      "id": "uuid",
+      "title": "Tomato soup",
+      "rating": 5,
+      "prepTimeMinutes": 15,
+      "cookTimeMinutes": 30,
+      "servings": 4,
+      "notes": "Blend before serving.",
+      "tags": [{ "id": "uuid", "name": "Dinner" }],
+      "coverPhotoId": "uuid",
+      "coverPhotoUrl": "/api/recipes/uuid/cover",
+      "ingredients": [
+        {
+          "id": "uuid",
+          "position": 1,
+          "ingredientId": "uuid",
+          "ingredientName": "Tomato",
+          "quantity": "500.000000",
+          "unit": "g",
+          "note": "Diced"
+        }
+      ],
+      "steps": [
+        {
+          "id": "uuid",
+          "position": 1,
+          "instruction": "Add the tomatoes.",
+          "photoId": "uuid",
+          "photoUrl": "/api/recipes/uuid/steps/uuid/photo"
+        }
+      ],
+      "createdAt": "2026-01-01T12:00:00Z",
+      "updatedAt": "2026-01-01T12:00:00Z"
+    },
+    "canCookNow": false,
+    "missingIngredients": [
+      {
+        "ingredientId": "uuid",
+        "ingredientName": "Tomato",
+        "shortfalls": [{ "quantity": "250.000000", "unit": "g" }]
+      }
+    ]
+  }
+]
+```
+
+Each entry contains the full Recipe resource as `recipe`, a `canCookNow` boolean, and `missingIngredients` with each missing Ingredient's `ingredientId`, `ingredientName`, and `shortfalls` (`quantity` and canonical `unit`). Partial matches remain included with every missing Ingredient and shortfall listed.
 
 ## Media handling
 

@@ -66,12 +66,12 @@ public static class RecipeEndpoints
         return endpoints;
     }
 
-    private static async Task<Ok<IReadOnlyList<RecipeResponse>>> ListAsync(
+    private static async Task<Ok<List<RecipeResponse>>> ListAsync(
         AppDbContext db,
         CancellationToken cancellationToken)
     {
-        var rows = await ProjectRows(db.Recipes.AsNoTracking()).ToListAsync(cancellationToken);
-        return TypedResults.Ok<IReadOnlyList<RecipeResponse>>(rows.Select(ToResponse).ToList());
+        var rows = await RecipeProjection.ProjectRows(db.Recipes.AsNoTracking()).ToListAsync(cancellationToken);
+        return TypedResults.Ok(rows.Select(RecipeProjection.ToResponse).ToList());
     }
 
     private static async Task<Results<Ok<RecipeResponse>, ProblemHttpResult>> GetAsync(
@@ -79,10 +79,10 @@ public static class RecipeEndpoints
         AppDbContext db,
         CancellationToken cancellationToken)
     {
-        var row = await ProjectRows(db.Recipes.AsNoTracking().Where(recipe => recipe.Id == id))
+        var row = await RecipeProjection.ProjectRows(db.Recipes.AsNoTracking().Where(recipe => recipe.Id == id))
             .SingleOrDefaultAsync(cancellationToken);
 
-        return row is null ? RecipeNotFound(id) : TypedResults.Ok(ToResponse(row));
+        return row is null ? RecipeNotFound(id) : TypedResults.Ok(RecipeProjection.ToResponse(row));
     }
 
     private static async Task<Results<Created<RecipeResponse>, ValidationProblem, ProblemHttpResult>> CreateAsync(
@@ -933,78 +933,10 @@ public static class RecipeEndpoints
         Guid id,
         CancellationToken cancellationToken)
     {
-        var row = await ProjectRows(db.Recipes.AsNoTracking().Where(recipe => recipe.Id == id))
+        var row = await RecipeProjection.ProjectRows(db.Recipes.AsNoTracking().Where(recipe => recipe.Id == id))
             .SingleOrDefaultAsync(cancellationToken);
-        return row is null ? null : ToResponse(row);
+        return row is null ? null : RecipeProjection.ToResponse(row);
     }
-
-    private static IQueryable<RecipeRow> ProjectRows(IQueryable<Recipe> query) =>
-        query.Select(recipe => new RecipeRow(
-            recipe.Id,
-            recipe.Title,
-            recipe.Rating,
-            recipe.PrepTimeMinutes,
-            recipe.CookTimeMinutes,
-            recipe.Servings,
-            recipe.Notes,
-            recipe.CreatedAt,
-            recipe.UpdatedAt,
-            recipe.CoverPhotoId,
-            recipe.RecipeTags
-                .OrderBy(recipeTag => recipeTag.Tag.Name)
-                .Select(recipeTag => new RecipeTagRow(recipeTag.Tag.Id, recipeTag.Tag.Name))
-                .ToList(),
-            recipe.Ingredients
-                .OrderBy(ingredient => ingredient.Position)
-                .Select(ingredient => new RecipeIngredientRow(
-                    ingredient.Id,
-                    ingredient.Position,
-                    ingredient.IngredientId,
-                    ingredient.Ingredient.Name,
-                    ingredient.Quantity,
-                    ingredient.Unit,
-                    ingredient.Note))
-                .ToList(),
-            recipe.Steps
-                .OrderBy(step => step.Position)
-                .Select(step => new RecipeStepRow(step.Id, step.Position, step.Instruction, step.PhotoId))
-                .ToList()));
-
-    private static RecipeResponse ToResponse(RecipeRow row) =>
-        new(
-            row.Id,
-            row.Title,
-            row.Rating,
-            row.PrepTimeMinutes,
-            row.CookTimeMinutes,
-            row.Servings,
-            row.Notes,
-            row.Tags.Select(tag => new TagEndpoints.TagResponse(tag.Id, tag.Name)).ToList(),
-            row.CoverPhotoId,
-            row.CoverPhotoId is null ? null : $"/api/recipes/{row.Id}/cover",
-            row.Ingredients
-                .Select(ingredient => new RecipeIngredientResponse(
-                    ingredient.Id,
-                    ingredient.Position,
-                    ingredient.IngredientId,
-                    ingredient.IngredientName,
-                    QuantityUnits.FormatQuantity(ingredient.Quantity),
-                    ingredient.Unit,
-                    ingredient.Note))
-                .ToList(),
-            row.Steps
-                .Select(step => new RecipeStepResponse(
-                    step.Id,
-                    step.Position,
-                    step.Instruction,
-                    step.PhotoId,
-                    step.PhotoId is null ? null : $"/api/recipes/{row.Id}/steps/{step.Id}/photo"))
-                .ToList(),
-            FormatTimestamp(row.CreatedAt),
-            FormatTimestamp(row.UpdatedAt));
-
-    private static string FormatTimestamp(DateTimeOffset value) =>
-        value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture);
 
     private static ValidationProblem InvalidRecipePart(string message) =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["recipe"] = [message] });
@@ -1020,34 +952,6 @@ public static class RecipeEndpoints
             statusCode: StatusCodes.Status404NotFound,
             title: "Photo not found",
             detail: detail);
-
-    private sealed record RecipeRow(
-        Guid Id,
-        string Title,
-        int? Rating,
-        int? PrepTimeMinutes,
-        int? CookTimeMinutes,
-        int? Servings,
-        string? Notes,
-        DateTimeOffset CreatedAt,
-        DateTimeOffset UpdatedAt,
-        Guid? CoverPhotoId,
-        List<RecipeTagRow> Tags,
-        List<RecipeIngredientRow> Ingredients,
-        List<RecipeStepRow> Steps);
-
-    private sealed record RecipeTagRow(Guid Id, string Name);
-
-    private sealed record RecipeIngredientRow(
-        Guid Id,
-        int Position,
-        Guid IngredientId,
-        string IngredientName,
-        decimal Quantity,
-        string Unit,
-        string? Note);
-
-    private sealed record RecipeStepRow(Guid Id, int Position, string Instruction, Guid? PhotoId);
 
     private sealed record PhotoRow(byte[] Data, string ContentType);
 

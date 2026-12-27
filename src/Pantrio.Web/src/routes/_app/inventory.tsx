@@ -8,8 +8,8 @@ export const Route = createFileRoute('/_app/inventory')({
   validateSearch: validateInventorySearch,
   loader: async ({ context }) => {
     await Promise.all([
-      context.queryClient.ensureQueryData(inventoryQueryOptions),
-      context.queryClient.ensureQueryData(ingredientsQueryOptions),
+      context.queryClient.query({ ...inventoryQueryOptions, staleTime: 'static' }),
+      context.queryClient.query({ ...ingredientsQueryOptions, staleTime: 'static' }),
     ]);
   },
   component: InventoryPage,

@@ -22,7 +22,7 @@ const recipeStepSchema = z.object({
   photoUrl: z.string().optional(),
 });
 
-const recipeSchema = z.object({
+export const recipeSchema = z.object({
   id: z.uuid(),
   title: z.string(),
   rating: z.number().int().min(1).max(5).optional(),

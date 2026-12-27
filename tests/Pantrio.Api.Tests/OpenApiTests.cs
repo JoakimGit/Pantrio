@@ -216,6 +216,24 @@ public sealed class OpenApiTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
+    public async Task OpenApi_document_describes_typed_cookable_responses()
+    {
+        await using var api = await TestApi.CreateAsync(sqlServer, environment: "Development");
+        using var client = api.CreateClient();
+
+        var response = await client.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var paths = document.RootElement.GetProperty("paths");
+
+        var cookable = paths.GetProperty("/api/recipes/cookable").GetProperty("get");
+        var cookableResponses = cookable.GetProperty("responses");
+        Assert.True(cookableResponses.TryGetProperty("200", out var cookableOk));
+        Assert.True(cookableOk.GetProperty("content").TryGetProperty("application/json", out _));
+    }
+
+    [Fact]
     public async Task Scalar_api_reference_is_served_in_development()
     {
         await using var api = await TestApi.CreateAsync(sqlServer, environment: "Development");

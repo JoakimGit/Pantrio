@@ -7,9 +7,9 @@ import { RecipeEditPage } from '@/features/recipes/RecipeEditPage';
 export const Route = createFileRoute('/_app/recipes/$recipeId/edit')({
   loader: async ({ context, params }) => {
     await Promise.all([
-      context.queryClient.ensureQueryData(recipeQueryOptions(params.recipeId)),
-      context.queryClient.ensureQueryData(ingredientsQueryOptions),
-      context.queryClient.ensureQueryData(tagsQueryOptions),
+      context.queryClient.query({ ...recipeQueryOptions(params.recipeId), staleTime: 'static' }),
+      context.queryClient.query({ ...ingredientsQueryOptions, staleTime: 'static' }),
+      context.queryClient.query({ ...tagsQueryOptions, staleTime: 'static' }),
     ]);
   },
   component: RecipeEditPage,

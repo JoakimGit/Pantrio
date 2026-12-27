@@ -8,8 +8,8 @@ export const Route = createFileRoute('/_app/recipes/')({
   validateSearch: validateRecipeSearch,
   loader: async ({ context }) => {
     await Promise.all([
-      context.queryClient.ensureQueryData(recipesQueryOptions),
-      context.queryClient.ensureQueryData(tagsQueryOptions),
+      context.queryClient.query({ ...recipesQueryOptions, staleTime: 'static' }),
+      context.queryClient.query({ ...tagsQueryOptions, staleTime: 'static' }),
     ]);
   },
   component: RecipesPage,

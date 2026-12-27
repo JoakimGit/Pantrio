@@ -49,6 +49,7 @@ type RecipeSeedIngredient =
 
 interface RecipeSeed {
   title: string;
+  rating?: number;
   tagIds: string[];
   ingredients: RecipeSeedIngredient[];
   steps: { id?: string; instruction: string }[];
@@ -527,6 +528,7 @@ test('recipe list filtering and sorting persist in validated URL search params t
 
   const apple = await createRecipeViaApi(page, {
     title: 'Apple pie',
+    rating: 4,
     tagIds: [seasonTagId],
     ingredients: [{ ingredientId: tomatoId, quantity: '1', unit: 'piece' }],
     steps: [{ instruction: 'Bake.' }],
@@ -552,6 +554,8 @@ test('recipe list filtering and sorting persist in validated URL search params t
   const rows = page.getByRole('list', { name: 'Recipes' }).getByRole('listitem');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('Apple pie');
+  await expect(rows.nth(0).getByRole('img', { name: 'Rated 4 out of 5' })).toBeVisible();
+  await expect(rows.nth(0).getByRole('group', { name: 'Tags for Apple pie' })).toBeVisible();
   await expect(rows.nth(1)).toContainText('Milk soup');
   await expect(rows.nth(2)).toContainText('Zucchini soup');
   await expect(page.getByLabel('Sort by')).toHaveValue('title');
@@ -728,6 +732,19 @@ test('recipe photos upload, preview, persist, replace, and remove through the re
   expect(replaced.steps[0].photoUrl).toBeUndefined();
   await expect(page.getByRole('img', { name: 'Photo pasta cover photo' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Step 1 photo' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Back to recipes' }).click();
+  await expect(page).toHaveURL(`${state.spaUrl}/recipes`);
+  const listCover = page
+    .getByRole('list', { name: 'Recipes' })
+    .locator('li')
+    .filter({ hasText: 'Photo pasta' })
+    .locator('img');
+  await expect(listCover).toBeVisible();
+  await expect.poll(() => listCover.evaluate((image) => image.naturalWidth)).toBeGreaterThan(0);
+  await page.getByRole('list', { name: 'Recipes' }).getByRole('link', { name: 'Photo pasta' }).click();
+  await expect(page).toHaveURL(`${state.spaUrl}/recipes/${recipeId}`);
+
   const removedPhotoStatus = await page.evaluate(
     async ({ apiUrl, photoUrl }) => {
       const response = await fetch(`${apiUrl}${photoUrl}`, { credentials: 'include' });

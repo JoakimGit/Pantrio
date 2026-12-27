@@ -45,6 +45,9 @@ const selectClassName =
 const textareaClassName =
   'min-h-24 w-full rounded-xl border border-input bg-white px-3.5 py-2.5 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive';
 
+const ingredientLineGridClassName =
+  'lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,1fr)_12rem]';
+
 function FieldError({ id, message }: { id?: string; message?: string }) {
   if (!message) {
     return null;
@@ -711,7 +714,7 @@ export function RecipeForm({
         ) : null}
         <div
           aria-hidden="true"
-          className="hidden gap-2 px-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,1fr)_auto]"
+          className={`hidden gap-2 px-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground lg:grid ${ingredientLineGridClassName}`}
         >
           <span>Ingredient</span>
           <span>Quantity</span>
@@ -793,9 +796,9 @@ export function RecipeForm({
             <fieldset
               key={line.key}
               aria-label={lineLabel}
-              className="grid gap-2 p-2"
+              className="p-2"
             >
-              <div className="grid gap-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,1fr)_auto] lg:items-start">
+              <div className={`grid gap-2 lg:items-start ${ingredientLineGridClassName}`}>
                 <div className="grid gap-1">
                   <Label htmlFor={ingredientId} className="text-sm font-semibold lg:sr-only">
                     Ingredient

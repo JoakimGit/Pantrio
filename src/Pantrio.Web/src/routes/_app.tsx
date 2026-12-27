@@ -16,8 +16,14 @@ export const Route = createFileRoute('/_app')({
   component: AppShell,
 });
 
-function usesWideContent(pathname: string) {
-  return /^\/recipes\/(?:new|[^/]+\/edit)\/?$/.test(pathname);
+function contentWidthClass(pathname: string) {
+  if (/^\/recipes\/(?:new|[^/]+\/edit)\/?$/.test(pathname)) {
+    return 'max-w-[1120px]';
+  }
+  if (/^\/(?:recipes|cook)\/?$/.test(pathname)) {
+    return 'max-w-[1280px]';
+  }
+  return 'max-w-[960px]';
 }
 
 function AppShell() {
@@ -63,6 +69,13 @@ function AppShell() {
               Recipes
             </Link>
             <Link
+              to="/cook"
+              className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              activeProps={{ className: 'bg-secondary text-secondary-foreground' }}
+            >
+              Cookables
+            </Link>
+            <Link
               to="/inventory"
               className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               activeProps={{ className: 'bg-secondary text-secondary-foreground' }}
@@ -98,9 +111,7 @@ function AppShell() {
         </Button>
       </header>
       <main
-        className={`mx-auto w-full px-5 py-8 sm:px-10 sm:py-14 ${
-          usesWideContent(location.pathname) ? 'max-w-[1120px]' : 'max-w-[960px]'
-        }`}
+        className={`mx-auto w-full px-5 py-8 sm:px-10 sm:py-14 ${contentWidthClass(location.pathname)}`}
       >
         {logoutMutation.isError ? (
           <Alert variant="destructive" className="mb-4 rounded-xl border-destructive/25 bg-destructive/5">

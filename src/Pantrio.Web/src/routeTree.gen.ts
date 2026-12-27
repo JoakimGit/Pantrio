@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppCookRouteImport } from './routes/_app/cook'
 import { Route as AppIngredientsRouteImport } from './routes/_app/ingredients'
 import { Route as AppInventoryRouteImport } from './routes/_app/inventory'
 import { Route as AppTagsRouteImport } from './routes/_app/tags'
@@ -32,6 +33,11 @@ const LoginRoute = LoginRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCookRoute = AppCookRouteImport.update({
+  id: '/cook',
+  path: '/cook',
   getParentRoute: () => AppRoute,
 } as any)
 const AppIngredientsRoute = AppIngredientsRouteImport.update({
@@ -73,6 +79,7 @@ const AppRecipesRecipeIdEditRoute = AppRecipesRecipeIdEditRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/cook': typeof AppCookRoute
   '/ingredients': typeof AppIngredientsRoute
   '/inventory': typeof AppInventoryRoute
   '/tags': typeof AppTagsRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/cook': typeof AppCookRoute
   '/ingredients': typeof AppIngredientsRoute
   '/inventory': typeof AppInventoryRoute
   '/tags': typeof AppTagsRoute
@@ -96,6 +104,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/cook': typeof AppCookRoute
   '/_app/ingredients': typeof AppIngredientsRoute
   '/_app/inventory': typeof AppInventoryRoute
   '/_app/tags': typeof AppTagsRoute
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/cook'
     | '/ingredients'
     | '/inventory'
     | '/tags'
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/cook'
     | '/ingredients'
     | '/inventory'
     | '/tags'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/login'
+    | '/_app/cook'
     | '/_app/ingredients'
     | '/_app/inventory'
     | '/_app/tags'
@@ -168,6 +180,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/cook': {
+      id: '/_app/cook'
+      path: '/cook'
+      fullPath: '/cook'
+      preLoaderRoute: typeof AppCookRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/ingredients': {
@@ -223,6 +242,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppCookRoute: typeof AppCookRoute
   AppIngredientsRoute: typeof AppIngredientsRoute
   AppInventoryRoute: typeof AppInventoryRoute
   AppTagsRoute: typeof AppTagsRoute
@@ -234,6 +254,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppCookRoute: AppCookRoute,
   AppIngredientsRoute: AppIngredientsRoute,
   AppInventoryRoute: AppInventoryRoute,
   AppTagsRoute: AppTagsRoute,
