@@ -235,7 +235,7 @@ Returns every Recipe with at most 4 missing unique Ingredients, evaluated indepe
 
 #### Matching semantics
 
-- Matching uses canonical Ingredient identity: Recipe ingredient lines and Inventory items reference Ingredient IDs, so aliases and merged Ingredients resolve to the same Ingredient automatically. Substitutions and pantry staples are out of scope.
+- Matching uses canonical Ingredient identity: Recipe ingredient lines and Inventory items reference Ingredient IDs, so merged Ingredients resolve to the same Ingredient automatically. Substitutions and pantry staples are out of scope.
 - For each Recipe and Ingredient, aggregate Recipe ingredient quantities per Unit dimension across all ingredient lines, and aggregate Inventory item quantities per Unit dimension across all Inventory items for that Ingredient. Convert compatible Units using the fixed conversions (`kg`→`g`, `l`/`ml`/`tsp`/`tbsp`→`ml`). Each count Unit (`piece`, `slice`, `can`, `package`) is its own dimension and is never converted to another count Unit.
 - Expiration date and Expiration kind are ignored: past-dated Inventory items still count.
 - An Ingredient is missing when any dimension required by the Recipe has Inventory below the aggregated requirement. Each deficient dimension reports the shortfall as `requirement - availability`, expressed as a canonical decimal-string quantity and canonical Unit (`g`, `ml`, or the count Unit itself). When Inventory has no quantity in a required dimension, the shortfall is the full requirement.
